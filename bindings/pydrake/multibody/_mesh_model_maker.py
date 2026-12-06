@@ -85,7 +85,7 @@ class MeshModelMaker:
         output_dir: Path | None = None,
         scale: float = 1.0,
         model_name: str | None = None,
-        density: float = 1000.0,
+        density: float | None = 1000.0,
         mass: float | None = None,
         at_com: bool = False,
         p_GoBo: np.array = None,
@@ -184,6 +184,8 @@ class MeshModelMaker:
                 G_SP_E=M_GGo_G.get_unit_inertia(),
             )
         else:
+            # The constructor guarantees one of mass or density.
+            assert self.density is not None
             M_GGo_G = CalcSpatialInertia(mesh=mesh_G, density=self.density)
             volume = M_GGo_G.get_mass() / self.density
 
@@ -286,13 +288,13 @@ class MeshModelMaker:
         package_path = None
         if package_spec.endswith("package.xml"):
             # The mesh must lie in the tree rooted at the package.
-            package_spec = Path(package_spec)
-            if not package_spec.exists():
+            package_xml = Path(package_spec)
+            if not package_xml.exists():
                 raise ValueError(
                     "The indicated package.xml cannot be found: "
-                    f"'{package_spec}'"
+                    f"'{package_xml}'"
                 )
-            abs_package = package_spec.resolve().absolute()
+            abs_package = package_xml.resolve().absolute()
             abs_mesh = mesh_path.resolve().absolute()
             try:
                 mesh_rel_path = abs_mesh.relative_to(abs_package.parent)
@@ -302,7 +304,7 @@ class MeshModelMaker:
                     f"the file tree of the package.\n  package: {abs_package}"
                     f"\n  mesh: {abs_mesh}"
                 )
-            package_name = MeshModelMaker._read_package_name(package_spec)
+            package_name = MeshModelMaker._read_package_name(package_xml)
             package_path = f"package://{package_name}/{mesh_rel_path}"
 
         if package_spec == "auto":
