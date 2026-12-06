@@ -151,6 +151,38 @@ object convert_to_numpy(handle src) {
     }
 }
 
+// Drake-specific helper: the name of a sequence element for type annotations.
+template <typename Scalar>
+constexpr auto drake_element_name() {
+    if constexpr (std::is_same_v<Scalar, bool>) {
+        return const_name("bool");
+    } else if constexpr (std::is_floating_point_v<Scalar>) {
+        return const_name("float");
+    } else if constexpr (std::is_integral_v<Scalar>) {
+        return const_name("int");
+    } else {
+        return const_name("object");
+    }
+}
+
+// Drake-specific helper: describes an input that accepts either an array or
+// (given our other Drake-specific changes) a sequence, and an output that is
+// an array. Like nanobind's io_name, but composable from description objects.
+template <typename T, typename ArrayName>
+constexpr auto drake_input_name(const ArrayName& array_name) {
+    using Scalar = typename T::Scalar;
+    constexpr auto element = drake_element_name<Scalar>();
+    if constexpr (ndim_v<T> == 2) {
+        return const_name('@') + array_name + const_name(" | collections.abc.Sequence[collections.abc.Sequence[") +
+               element + const_name("]]") + const_name('@') + array_name +
+               const_name('@');
+    } else {
+        return const_name('@') + array_name + const_name(" | collections.abc.Sequence[") +
+               element + const_name("]") + const_name('@') + array_name +
+               const_name('@');
+    }
+}
+
 template <typename T>
 struct type_caster<T, enable_if_t<is_eigen_plain_v<T> &&
                                   is_ndarray_scalar_v<typename T::Scalar>>> {
@@ -158,7 +190,8 @@ struct type_caster<T, enable_if_t<is_eigen_plain_v<T> &&
     using NDArray = array_for_eigen_t<T>;
     using NDArrayCaster = make_caster<NDArray>;
 
-    NB_TYPE_CASTER(T, NDArrayCaster::Name)
+    // Drake-specific change: sequences (i.e., lists) are accepted as input.
+    NB_TYPE_CASTER(T, drake_input_name<T>(NDArrayCaster::Name))
 
     bool from_python(handle src, uint32_t flags, cleanup_list *cleanup) noexcept {
         // We're in any case making a copy, so non-writable inputs area also okay
@@ -448,8 +481,10 @@ struct type_caster<Eigen::Ref<T, Options, StrideType>,
     static constexpr bool DMapConstructorOwnsData =
         !Eigen::internal::traits<Ref>::template match<DMap>::type::value;
 
-    static constexpr auto Name =
-        const_name<MaybeConvert>(DMapCaster::Name, MapCaster::Name);
+    // Drake-specific change: sequences (i.e., lists) are accepted as input to
+    // constant references.
+    static constexpr auto Name = const_name<MaybeConvert>(
+        drake_input_name<T>(DMapCaster::Name), MapCaster::Name);
 
     template <typename T_> using Cast = Ref;
     template <typename T_> static constexpr bool can_cast() { return true; }
