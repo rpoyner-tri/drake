@@ -416,8 +416,8 @@ void DoMiscScalarDependentDefinitions(py::module_ m, T) {
         .def(py::init<int, int, KnotVectorType, const T&, const T&>(),
             py::arg("order"), py::arg("num_basis_functions"),
             py::arg("type") = KnotVectorType::kClampedUniform,
-            py::arg("initial_parameter_value") = 0.0,
-            py::arg("final_parameter_value") = 1.0, cls_doc.ctor.doc_5args)
+            py::arg("initial_parameter_value") = T(0.0),
+            py::arg("final_parameter_value") = T(1.0), cls_doc.ctor.doc_5args)
         .def(py::init<const Class&>(), py::arg("other"))
         .def("order", &Class::order, cls_doc.order.doc)
         .def("degree", &Class::degree, cls_doc.degree.doc)
