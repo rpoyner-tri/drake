@@ -390,4 +390,4 @@ class DrakeGymEnv(gym.Env):
                 :, :, :3
             ]
         else:
-            super(DrakeGymEnv).render()
+            return super().render()
