@@ -120,5 +120,11 @@ def _make_lcm_publisher(
         )
 
 
+# Present the functions as methods named `Make`, so that they are described that
+# way in the generated stubs.
+_make_lcm_subscriber.__name__ = "Make"
+_make_lcm_subscriber.__qualname__ = "LcmSubscriberSystem.Make"
+_make_lcm_publisher.__name__ = "Make"
+_make_lcm_publisher.__qualname__ = "LcmPublisherSystem.Make"
 LcmSubscriberSystem.Make = _make_lcm_subscriber
 LcmPublisherSystem.Make = _make_lcm_publisher
