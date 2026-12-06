@@ -39,7 +39,9 @@ def _execute_extra_python_code(m, use_subdir: bool = False):
             "import is correct: https://stackoverflow.com/a/57858822/7829525"
         )
     top_module_name = module_path[0]
-    top_module_dir = os.path.dirname(sys.modules[top_module_name].__file__)
+    top_module_file = sys.modules[top_module_name].__file__
+    assert top_module_file is not None, top_module_name
+    top_module_dir = os.path.dirname(top_module_file)
     if use_subdir:
         mid_module_names = module_path[1:]
     else:
