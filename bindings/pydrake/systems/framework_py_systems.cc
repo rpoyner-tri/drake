@@ -808,7 +808,7 @@ Note: The above is for the C++ documentation. For Python, use
             [](Class* self, const std::string& name, py::callable alloc,
                 PyCalcAbstractCallback calc,
                 const std::set<DependencyTicket>& prerequisites_of_calc)
-                -> const OutputPort<T>& {
+                -> const LeafOutputPort<T>& {
               return GetAlias<PyClass>(self)->DeclareAbstractOutputPort(name,
                   MakeBorrowedAllocateCallback(alloc.ptr()),
                   MakeBorrowedCalcCallback(calc.ptr()), prerequisites_of_calc);
@@ -856,7 +856,7 @@ Note: The above is for the C++ documentation. For Python, use
                 const BasicVector<T>& model_value,
                 PyCalcVectorCallback<T> py_calc,
                 const std::set<DependencyTicket>& prerequisites_of_calc)
-                -> const OutputPort<T>& {
+                -> const LeafOutputPort<T>& {
               return GetAlias<PyClass>(self)->DeclareVectorOutputPort(name,
                   model_value, MakeCalcVectorCallback<T>(py_calc.ptr()),
                   prerequisites_of_calc);
@@ -874,7 +874,7 @@ Note: The above is for the C++ documentation. For Python, use
             [](Class* self, const std::string& name, int size,
                 PyCalcVectorCallback<T> py_calc,
                 const std::set<DependencyTicket>& prerequisites_of_calc)
-                -> const OutputPort<T>& {
+                -> const LeafOutputPort<T>& {
               return GetAlias<PyClass>(self)->DeclareVectorOutputPort(name,
                   size, MakeCalcVectorCallback<T>(py_calc.ptr()),
                   prerequisites_of_calc);
