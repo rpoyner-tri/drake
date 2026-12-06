@@ -150,7 +150,8 @@ class TemplateSystem(TemplateClass):
 
         return decorator
 
-    def _on_add(self, param, cls, skip_rename):
+    def _on_add(self, param, instantiation, skip_rename):
+        cls = instantiation
         TemplateClass._on_add(self, param, cls, skip_rename)
         (T,) = param
 
