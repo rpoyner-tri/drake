@@ -3,6 +3,7 @@
 import importlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -124,6 +125,10 @@ def _actual_main():
                 stubgen = StubGen(module=module)
                 stubgen.put(module)
                 content = stubgen.get()
+                # Nanobind spells the object dtype as `numpy.object`, which
+                # NumPy removed in version 1.24. Respell it as `numpy.object_`
+                # so that static type checkers can resolve the name.
+                content = re.sub(r"\bnumpy\.object\b", "numpy.object_", content)
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
