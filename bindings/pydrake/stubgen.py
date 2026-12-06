@@ -114,7 +114,36 @@ def _actual_main():
             pyi_generated = _pyi_generated(Path(temp))
             _copy_pyi(pyi_generated, output_root, pyi_outputs)
     else:
-        from nanobind.stubgen import StubGen
+        from nanobind.stubgen import StubGen as _NanobindStubGen
+
+        class StubGen(_NanobindStubGen):
+            """Keeps public names that end in an underscore.
+
+            Nanobind's stubgen treats a trailing underscore as a sign that a
+            name is private and omits it. Drake uses a trailing underscore to
+            avoid Python keywords (e.g., `Formula.True_`) and for some public
+            attributes, so those names must remain in the stubs.
+            """
+
+            def put(self, value, name=None, parent=None):
+                keep = (
+                    name is not None
+                    and len(name) > 1
+                    and name[-1] == "_"
+                    and name[-2] != "_"
+                    and name[0] != "_"
+                    # The template classes (e.g., `SceneGraph_`) are described
+                    # by their instantiations, not by their own names.
+                    and type(value).__module__ != "pydrake.common.cpp_template"
+                )
+                if not keep:
+                    return super().put(value, name, parent)
+                saved = self.include_private
+                self.include_private = True
+                try:
+                    return super().put(value, name, parent)
+                finally:
+                    self.include_private = saved
 
         # Run Nanobind stubgen. For consistency with _copy_pyi, it's easiest
         # to use a temp directory. After we drop pybind11 we can simplify this.
