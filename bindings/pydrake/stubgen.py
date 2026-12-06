@@ -129,6 +129,21 @@ def _actual_main():
                 # NumPy removed in version 1.24. Respell it as `numpy.object_`
                 # so that static type checkers can resolve the name.
                 content = re.sub(r"\bnumpy\.object\b", "numpy.object_", content)
+                # Drake assigns some `__repr__` implementations from Python
+                # helper functions, which nanobind copies into the stub as
+                # `__repr__ = helper_name` even though the helper is not
+                # defined in the stub. Declare a plain `__repr__` instead.
+                content = re.sub(
+                    r"^(\s+)__repr__ = [A-Za-z_]\w*$",
+                    r"\1def __repr__(self) -> str: ...",
+                    content,
+                    flags=re.MULTILINE,
+                )
+                # The `_InvalidVariantSelection*` types are bound privately and
+                # are not defined in the stub, so drop them from the unions.
+                content = re.sub(
+                    r" \| _InvalidVariantSelection\w+", "", content
+                )
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
