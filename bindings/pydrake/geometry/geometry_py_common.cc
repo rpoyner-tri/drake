@@ -203,24 +203,24 @@ void DefineGeometryProperties(py::module_ m) {
         .def(
             "GetProperty",
             [](const Class& self, const std::string& group_name,
-                const std::string& name) {
+                const std::string& name) -> PyAny {
               py::object abstract =
                   py::cast(self.GetPropertyAbstract(group_name, name),
                       py_rvp::reference);
-              return abstract.attr("get_value")();
+              return AsAny(abstract.attr("get_value")());
             },
             py::arg("group_name"), py::arg("name"), cls_doc.GetProperty.doc)
         .def(
             "GetPropertyOrDefault",
             [](const Class& self, const std::string& group_name,
-                const std::string& name, py::object default_value) {
+                const std::string& name, py::object default_value) -> PyAny {
               // For now, ignore typing. This is less efficient, but eh, it's
               // Python.
               if (self.HasProperty(group_name, name)) {
                 py::object py_self = py::cast(&self, py_rvp::reference);
-                return py_self.attr("GetProperty")(group_name, name);
+                return AsAny(py_self.attr("GetProperty")(group_name, name));
               } else {
-                return default_value;
+                return AsAny(default_value);
               }
             },
             py::arg("group_name"), py::arg("name"), py::arg("default_value"),

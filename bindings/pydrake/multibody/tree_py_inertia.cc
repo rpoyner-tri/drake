@@ -1,3 +1,4 @@
+#include <string>
 #include <utility>
 
 #include "drake/bindings/generated_docstrings/multibody_tree.h"
@@ -283,13 +284,14 @@ void DoScalarDependentDefinitions(py::module_ m, T) {
         .def(py::self += py::self)
         .def(py::self * SpatialAcceleration<T>())
         .def(py::self * SpatialVelocity<T>())
-        .def("__repr__", [](const Class& self) -> py::object {
+        .def("__repr__", [](const Class& self) -> PyTyped<std::string> {
           if constexpr (std::is_same_v<T, double>) {
             if (self.IsZero()) {
-              return py::str("SpatialInertia.Zero()");
+              return PyTyped<std::string>(py::str("SpatialInertia.Zero()"));
             }
           }
-          return py::eval("object.__repr__", py::globals())(self);
+          return PyTyped<std::string>(
+              py::eval("object.__repr__", py::globals())(self));
         });
     DefPickle(
         &cls,

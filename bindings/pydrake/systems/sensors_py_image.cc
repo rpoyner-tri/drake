@@ -1,4 +1,8 @@
+#include <cstdint>
 #include <string>
+#include <type_traits>
+
+#include <fmt/format.h>
 
 #include "drake/bindings/generated_docstrings/systems_sensors.h"
 #include "drake/bindings/pydrake/common/cpp_template_pybind.h"
@@ -7,6 +11,54 @@
 #include "drake/bindings/pydrake/systems/sensors_py.h"
 #include "drake/systems/sensors/image.h"
 #include "drake/systems/sensors/pixel_types.h"
+
+namespace drake {
+namespace pydrake {
+namespace internal {
+// A type that exists only to name, in the generated stubs, the type of the
+// array returned by Image.data and Image.mutable_data.
+template <typename T, int Channels>
+struct ImageDataArray {};
+}  // namespace internal
+}  // namespace pydrake
+}  // namespace drake
+
+#ifdef PYDRAKE_USE_NANOBIND
+namespace drake {
+namespace pydrake {
+namespace internal {
+template <typename T>
+constexpr auto ImageDataDtypeName() {
+  using nanobind::detail::const_name;
+  if constexpr (std::is_same_v<T, float>) {
+    return const_name("float32");
+  } else if constexpr (std::is_same_v<T, uint16_t>) {
+    return const_name("uint16");
+  } else if constexpr (std::is_same_v<T, int16_t>) {
+    return const_name("int16");
+  } else {
+    static_assert(std::is_same_v<T, uint8_t>);
+    return const_name("uint8");
+  }
+}
+}  // namespace internal
+}  // namespace pydrake
+}  // namespace drake
+
+namespace nanobind {
+namespace detail {
+// The array has shape (height, width, Channels).
+template <typename T, int Channels>
+struct type_caster<drake::pydrake::internal::ImageDataArray<T, Channels>> {
+  static constexpr auto Name =
+      const_name("Annotated[NDArray[numpy.") +
+      drake::pydrake::internal::ImageDataDtypeName<T>() +
+      const_name("], dict(shape=(None, None, ") +
+      const_name(static_cast<char>('0' + Channels)) + const_name("))]");
+};
+}  // namespace detail
+}  // namespace nanobind
+#endif
 
 namespace drake {
 namespace pydrake {
@@ -81,15 +133,16 @@ void DefineSensorsImage(py::module_ m) {
         return py::make_tuple(
             self->height(), self->width(), int{ImageTraitsT::kNumChannels});
       };
-      auto get_data = [=](const ImageT* self) {
+      using DataArray = PyTyped<ImageDataArray<T, ImageTraitsT::kNumChannels>>;
+      auto get_data = [=](const ImageT* self) -> DataArray {
         py::object array = ToArray(self->at(0, 0), self->size(),
             get_shape(self), py_rvp::reference_internal, py::cast(self));
-        return array;
+        return DataArray(array);
       };
-      auto get_mutable_data = [=](ImageT* self) {
+      auto get_mutable_data = [=](ImageT* self) -> DataArray {
         py::object array = ToArray(self->at(0, 0), self->size(),
             get_shape(self), py_rvp::reference_internal, py::cast(self));
-        return array;
+        return DataArray(array);
       };
 
       class_<ImageT> image(m, TemporaryClassName<ImageT>().c_str());

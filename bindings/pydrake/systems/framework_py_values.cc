@@ -153,14 +153,14 @@ void DefineBusValue(py::module_ m) {
           "Find",
           // Similar to OutputPort::Eval, instead of binding the function
           // call directly we'll amend it to unwrap the AbstractValue.
-          [](const Class& self, std::string_view name) -> py::object {
+          [](const Class& self, std::string_view name) -> PyAny {
             const AbstractValue* found_cxx = self.Find(name);
             if (found_cxx == nullptr) {
-              return py::none();
+              return AsAny(py::none());
             }
             py::object found_py = py::cast(
                 found_cxx, py_rvp::reference_internal, py::cast(&self));
-            return found_py.attr("get_value")();
+            return AsAny(found_py.attr("get_value")());
           },
           py::arg("name"), cls_doc.Find.doc)
       .def("Clear", &Class::Clear, cls_doc.Clear.doc)
@@ -183,12 +183,12 @@ void DefineBusValue(py::module_ m) {
           py::keep_alive<0, 1>())
       .def(
           "__getitem__",
-          [](py::object self, py::str key) -> py::object {
+          [](py::object self, py::str key) -> PyAny {
             py::object result = self.attr("Find")(key);
             if (result.is_none()) {
               throw py::key_error(key.c_str());
             }
-            return result;
+            return AsAny(result);
           },
           py::arg("key"));
   DefCopyAndDeepCopy(&cls);

@@ -1,7 +1,10 @@
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <fmt/format.h>
 
 #include "drake/bindings/generated_docstrings/systems_primitives.h"
 #include "drake/bindings/pydrake/common/cpp_template_pybind.h"
@@ -558,23 +561,25 @@ PYDRAKE_MODULE(primitives, m) {
             py::arg("value_to_hold").none(), doc.SharedPointerSystem.ctor.doc)
         .def_static(
             "AddToBuilder",
-            [](DiagramBuilder<T>* builder, py::object value_to_hold) {
+            [](DiagramBuilder<T>* builder, py::object value_to_hold) -> PyAny {
               auto wrapped =
                   std::make_unique<py::object>(std::move(value_to_hold));
-              return SharedPointerSystem<T>::AddToBuilder(
+              // Returns an alias to the held value (not to the system).
+              py::object* result = SharedPointerSystem<T>::AddToBuilder(
                   builder, std::move(wrapped));
+              return AsAny(result != nullptr ? *result : py::none());
             },
             py::arg("builder"), py::arg("value_to_hold").none(),
             doc.SharedPointerSystem.AddToBuilder.doc)
         .def(
             "get",
-            [](const SharedPointerSystem<T>& self) {
+            [](const SharedPointerSystem<T>& self) -> PyAny {
               py::object result = py::none();
               py::object* held = self.template get<py::object>();
               if (held != nullptr) {
                 result = std::move(*held);
               }
-              return result;
+              return AsAny(std::move(result));
             },
             doc.SharedPointerSystem.get.doc);
 

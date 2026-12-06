@@ -3,8 +3,11 @@
 #include <memory>
 #include <source_location>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <fmt/format.h>
 
 #include "drake/bindings/generated_docstrings/systems_framework.h"
 #include "drake/bindings/pydrake/common/cpp_template_pybind.h"
@@ -53,11 +56,11 @@ std::vector<std::unique_ptr<T>> CloneVectorOfPointers(
 // python, always returns either a numpy.ndarray (when vector-valued) or the
 // unwrapped T in a Value<T> (when abstract-valued).
 template <typename SomeObject, typename T>
-py::object DoEval(const SomeObject* self, const systems::Context<T>& context) {
+PyAny DoEval(const SomeObject* self, const systems::Context<T>& context) {
   switch (self->get_data_type()) {
     case systems::kVectorValued: {
       const VectorX<T> eigen_copy = self->Eval(context);
-      return py::cast(eigen_copy);
+      return AsAny(py::cast(eigen_copy));
     }
     case systems::kAbstractValued: {
       const auto& abstract = self->template Eval<AbstractValue>(context);
@@ -70,7 +73,7 @@ py::object DoEval(const SomeObject* self, const systems::Context<T>& context) {
       // transitively keep the entire context alive as well.
       py::object abstract_value_ref =
           py::cast(&abstract, py_rvp::reference_internal, py::cast(&context));
-      return abstract_value_ref.attr("get_value")();
+      return AsAny(abstract_value_ref.attr("get_value")());
     }
   }
   DRAKE_UNREACHABLE();
@@ -222,7 +225,7 @@ void DoScalarIndependentDefinitions(py::module_ m) {
         .def("severity", &Class::severity, cls_doc.severity.doc)
         .def(
             "system",
-            [](const Class& self) -> py::object {
+            [](const Class& self) -> PyTyped<std::optional<const SystemBase*>> {
               // The `class System` is not bound yet, so we must use a dynamic
               // return type to avoid referring to a class that doesn't exist.
               // TODO(jwnimmer-tri) With major surgery to the bindings we could
@@ -230,10 +233,11 @@ void DoScalarIndependentDefinitions(py::module_ m) {
               // moment that's too much churn to for the payoff.
               const SystemBase* result = self.system();
               if (result == nullptr) {
-                return py::none();
+                return PyTyped<std::optional<const SystemBase*>>(py::none());
               }
               py::object self_py = py::cast(self, py_rvp::reference);
-              return py::cast(result, py_rvp::reference_internal, self_py);
+              return PyTyped<std::optional<const SystemBase*>>(
+                  py::cast(result, py_rvp::reference_internal, self_py));
             },
             cls_doc.system.doc)
         .def("message", &Class::message, cls_doc.message.doc)
@@ -286,18 +290,18 @@ void DoScalarIndependentDefinitions(py::module_ m) {
     class_<Class>(m, "CacheEntryValue", cls_doc.doc)
         .def(
             "GetValueOrThrow",
-            [](const Class& self) {
+            [](const Class& self) -> PyAny {
               py::object value = py::cast<const AbstractValue*>(
                   &self.GetAbstractValueOrThrow());
-              return value.attr("get_value")();
+              return AsAny(value.attr("get_value")());
             },
             py_rvp::reference_internal, cls_doc.GetValueOrThrow.doc)
         .def(
             "GetMutableValueOrThrow",
-            [](Class* self) {
+            [](Class* self) -> PyAny {
               py::object value = py::cast<AbstractValue*>(
                   &self->GetMutableAbstractValueOrThrow());
-              return value.attr("get_mutable_value")();
+              return AsAny(value.attr("get_mutable_value")());
             },
             py_rvp::reference_internal, cls_doc.GetMutableValueOrThrow.doc);
   }
@@ -311,13 +315,13 @@ void DoScalarIndependentDefinitions(py::module_ m) {
             py_rvp::reference_internal, cls_doc.EvalAbstract.doc)
         .def(
             "Eval",
-            [](const Class& self, const ContextBase& context) {
+            [](const Class& self, const ContextBase& context) -> PyAny {
               const auto& abstract = self.EvalAbstract(context);
               // See above comments in `DoEval`.
               py::object context_ref = py::cast(&context);
               py::object abstract_value_ref =
                   py::cast(&abstract, py_rvp::reference_internal, context_ref);
-              return abstract_value_ref.attr("get_value")();
+              return AsAny(abstract_value_ref.attr("get_value")());
             },
             py::arg("context"), cls_doc.Eval.doc)
         .def("is_out_of_date", &Class::is_out_of_date, py::arg("context"),
@@ -875,9 +879,10 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
           doc.OutputPort.Eval.doc)
       .def(
           "EvalAbstract",
-          [](const OutputPort<T>* self, const Context<T>& c) {
+          [](const OutputPort<T>* self,
+              const Context<T>& c) -> PyTyped<AbstractValue> {
             const auto& abstract = self->template Eval<AbstractValue>(c);
-            return py::cast(&abstract);
+            return PyTyped<AbstractValue>(py::cast(&abstract));
           },
           py::arg("context"),
           "(Advanced.) Returns the value of this output port, typed "
@@ -887,9 +892,10 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
           py_rvp::reference_internal)
       .def(
           "EvalBasicVector",
-          [](const OutputPort<T>* self, const Context<T>& c) {
+          [](const OutputPort<T>* self,
+              const Context<T>& c) -> PyTyped<BasicVector<T>> {
             const auto& basic = self->template Eval<BasicVector<T>>(c);
-            return py::cast(&basic);
+            return PyTyped<BasicVector<T>>(py::cast(&basic));
           },
           py::arg("context"),
           "(Advanced.) Returns the value of this output port, typed "
@@ -900,7 +906,7 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
       .def("Allocate", &OutputPort<T>::Allocate, doc.OutputPort.Allocate.doc)
       .def(
           "get_system",
-          [](const OutputPort<T>& self) {
+          [](const OutputPort<T>& self) -> PyTyped<System<T>> {
             // The `class System` is not bound yet, so we must use a dynamic
             // return type to avoid referring to a class that doesn't exist.
             // TODO(jwnimmer-tri) With major surgery to the bindings we could
@@ -908,7 +914,8 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
             // moment that's too much churn to for the payoff.
             const System<T>& result = self.get_system();
             py::object self_py = py::cast(self, py_rvp::reference);
-            return py::cast(&result, py_rvp::reference_internal, self_py);
+            return PyTyped<System<T>>(
+                py::cast(&result, py_rvp::reference_internal, self_py));
           },
           doc.OutputPort.get_system.doc);
 
@@ -957,9 +964,10 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
           py_rvp::reference_internal)
       .def(
           "EvalBasicVector",
-          [](const InputPort<T>* self, const Context<T>& c) {
+          [](const InputPort<T>* self,
+              const Context<T>& c) -> PyTyped<BasicVector<T>> {
             const auto& basic = self->template Eval<BasicVector<T>>(c);
-            return py::cast(&basic);
+            return PyTyped<BasicVector<T>>(py::cast(&basic));
           },
           py::arg("context"),
           "(Advanced.) Returns the value of this input port, typed "
@@ -999,7 +1007,7 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
       .def("Allocate", &InputPort<T>::Allocate, doc.InputPortBase.Allocate.doc)
       .def(
           "get_system",
-          [](const InputPort<T>& self) {
+          [](const InputPort<T>& self) -> PyTyped<System<T>> {
             // The `class System` is not bound yet, so we must use a dynamic
             // return type to avoid referring to a class that doesn't exist.
             // TODO(jwnimmer-tri) With major surgery to the bindings we could
@@ -1007,9 +1015,9 @@ void DefineRemainingScalarDependentDefinitions(py::module_ m) {
             // moment that's too much churn to for the payoff.
             const System<T>& result = self.get_system();
             py::object self_py = py::cast(self, py_rvp::reference);
-            return py::cast(&result, py_rvp::reference_internal, self_py);
+            return PyTyped<System<T>>(
+                py::cast(&result, py_rvp::reference_internal, self_py));
           },
-
           doc.InputPort.get_system.doc);
 
   // TODO(russt): Bind relevant WitnessFunction methods.  This is the

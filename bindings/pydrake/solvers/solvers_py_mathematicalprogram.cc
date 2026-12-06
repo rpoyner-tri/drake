@@ -275,14 +275,14 @@ void KeepPyFunctionEvaluatorAlive(MathematicalProgram* prog,
 
 // Returns a Python clone of `self`, which keeps `self` alive. See the comment
 // at the definition of the Clone() binding.
-py::object CloneKeepingOriginalAlive(
+PyTyped<MathematicalProgram> CloneKeepingOriginalAlive(
     const MathematicalProgram* self, const std::string& location_hint) {
   py::object clone_py =
       py::cast(self->Clone().release(), py_rvp::take_ownership);
   internal::make_arbitrary_ref_link(clone_py,
       py::cast(const_cast<MathematicalProgram*>(self), py_rvp::reference),
       location_hint);
-  return clone_py;
+  return PyTyped<MathematicalProgram>(clone_py);
 }
 
 // Casts `binding` to Python. If its evaluator borrows Python callables from
@@ -455,11 +455,11 @@ void BindMathematicalProgramResult(py::module_ m) {
           doc.MathematicalProgramResult.get_solver_id.doc)
       .def(
           "get_solver_details",
-          [](const MathematicalProgramResult& self) {
+          [](const MathematicalProgramResult& self) -> PyAny {
             const auto& abstract = self.get_abstract_solver_details();
             // TODO(#9398): Figure out why `py_rvp::reference` is necessary.
             py::object value_ref = py::cast(&abstract, py_rvp::reference);
-            return value_ref.attr("get_value")();
+            return AsAny(value_ref.attr("get_value")());
           },
           py_rvp::reference_internal,
           doc.MathematicalProgramResult.get_solver_details.doc)
@@ -733,7 +733,8 @@ void BindMathematicalProgram(py::module_ m) {
       .def(
           "AddVisualizationCallback",
           [](MathematicalProgram* self, PyVisualizationCallbackFunc callback,
-              const Eigen::Ref<const VectorXDecisionVariable>& vars) {
+              const Eigen::Ref<const VectorXDecisionVariable>& vars)
+              -> PyTyped<Binding<VisualizationCallback>> {
             // The C++ callback borrows the Python one, so the Python evaluator
             // object must keep it alive. The evaluator and program form a
             // cycle that is visible to Python garbage collection, even when
@@ -754,24 +755,25 @@ void BindMathematicalProgram(py::module_ m) {
                 py::cast(self, py_rvp::reference), evaluator_py, hint);
             internal::make_arbitrary_callback_lifetime(
                 evaluator_py, callback, hint);
-            return CastBindingKeepingEvaluatorAlive(binding, hint);
+            return PyTyped<Binding<VisualizationCallback>>(
+                CastBindingKeepingEvaluatorAlive(binding, hint));
           },
           doc.MathematicalProgram.AddVisualizationCallback.doc)
       .def(
           "AddCost",
           [](MathematicalProgram* self, py::callable func,
               const Eigen::Ref<const VectorXDecisionVariable>& vars,
-              std::string& description) {
+              std::string& description) -> PyTyped<Binding<Cost>> {
             auto cost = std::make_shared<PyFunctionCost>(
                 vars.size(), func, description);
             const char* hint = "MathematicalProgram.AddCost";
             BorrowEvaluatorFuncs(self, cost, hint);
-            return CastBindingKeepingEvaluatorAlive(
-                self->AddCost(cost, vars), hint);
+            return PyTyped<Binding<Cost>>(CastBindingKeepingEvaluatorAlive(
+                self->AddCost(cost, vars), hint));
           },
           py::arg("func"), py::arg("vars"), py::arg("description") = "",
-          // N.B. There is no corresponding C++ method, so the docstring here
-          // is a literal, not a reference to generated_docstrings.
+  // N.B. There is no corresponding C++ method, so the docstring here
+  // is a literal, not a reference to generated_docstrings.
           "Adds a cost function.")
       .def(
           "AddCost",
@@ -919,13 +921,14 @@ void BindMathematicalProgram(py::module_ m) {
           [](MathematicalProgram* self, py::callable func,
               const Eigen::VectorXd& lb, const Eigen::VectorXd& ub,
               const Eigen::Ref<const VectorXDecisionVariable>& vars,
-              std::string& description) {
+              std::string& description) -> PyTyped<Binding<Constraint>> {
             auto constraint = std::make_shared<PyFunctionConstraint>(
                 vars.size(), func, lb, ub, description);
             const char* hint = "MathematicalProgram.AddConstraint";
             BorrowEvaluatorFuncs(self, constraint, hint);
-            return CastBindingKeepingEvaluatorAlive(
-                self->AddConstraint(constraint, vars), hint);
+            return PyTyped<Binding<Constraint>>(
+                CastBindingKeepingEvaluatorAlive(
+                    self->AddConstraint(constraint, vars), hint));
           },
           py::arg("func"), py::arg("lb"), py::arg("ub"), py::arg("vars"),
           py::arg("description") = "",

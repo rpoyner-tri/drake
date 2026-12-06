@@ -411,12 +411,12 @@ discussion), use e.g.
   // matching C++ method anymore.
   m.def(
       "GetDrakePath",
-      []() {
+      []() -> PyTyped<std::optional<std::string>> {
         py::object result;
         if (auto optional_result = MaybeGetDrakePath()) {
           result = py::str(optional_result->c_str());
         }
-        return result;
+        return PyTyped<std::optional<std::string>>(result);
       },
       doc.MaybeGetDrakePath.doc);
   // This is meant to be called internally by pydrake; not by users.

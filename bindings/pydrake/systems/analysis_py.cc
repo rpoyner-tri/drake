@@ -340,6 +340,13 @@ PYDRAKE_MODULE(analysis, m) {
         py::typed<py::callable, std::optional<EventStatus>(const Context<T>&)>;
 #endif  // PYDRAKE_USE_PYBIND11
 
+#ifdef PYDRAKE_USE_PYBIND11
+    using PyMonitor = py::object;
+#else   // PYDRAKE_USE_NANOBIND
+    // A monitor fetched via get_monitor() always returns an EventStatus.
+    using PyMonitor = py::typed<py::callable, EventStatus(const Context<T>&)>;
+#endif  // PYDRAKE_USE_PYBIND11
+
     DefineTemplateClassWithDefault<RungeKutta3Integrator<T>, IntegratorBase<T>>(
         m, "RungeKutta3Integrator", GetPyParam<T>(),
         doc.RungeKutta3Integrator.doc)
@@ -462,9 +469,9 @@ Parameter ``interruptible``:
             doc.Simulator.clear_monitor.doc)
         .def(
             "get_monitor",
-            [](py::object self_py) -> py::object {
+            [](py::object self_py) -> PyTyped<std::optional<PyMonitor>> {
               if (!py::cast<Simulator<T>&>(self_py).get_monitor()) {
-                return py::none();
+                return PyTyped<std::optional<PyMonitor>>(py::none());
               }
               // Wrap the Python callable, not the simulator, so that the
               // result does not keep the simulator alive. In particular,
@@ -474,7 +481,7 @@ Parameter ``interruptible``:
                   py::module_::import_("pydrake.systems.analysis")
                       .attr("_SimulatorMonitor")();
               wrapper.attr("monitor") = self_py.attr("_monitor");
-              return wrapper;
+              return PyTyped<std::optional<PyMonitor>>(wrapper);
             },
             doc.Simulator.get_monitor.doc)
         .def("get_context", &Simulator<T>::get_context,
