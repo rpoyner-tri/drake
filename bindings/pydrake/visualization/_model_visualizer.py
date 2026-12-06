@@ -537,10 +537,11 @@ class ModelVisualizer:
         # be able to configure the JointSliders to always use fully-qualified
         # names on demand, especially once the size of the control panel is
         # adjustable so that the slider names are better visible.
-        self._sliders = self._builder.builder().AddNamedSystem(
-            "joint_sliders",
-            JointSliders(meshcat=self.meshcat(), plant=self._builder.plant()),
+        sliders = JointSliders(
+            meshcat=self.meshcat(), plant=self._builder.plant()
         )
+        self._builder.builder().AddNamedSystem("joint_sliders", sliders)
+        self._sliders = sliders
 
         # Connect to PyPlot.
         if self._pyplot:
@@ -621,6 +622,7 @@ class ModelVisualizer:
         # Populate the diagram builder again with the same packages and models.
         self._builder = RobotDiagramBuilder()
         self._builder.parser().SetAutoRenaming(True)
+        assert self._original_package_map is not None
         self._builder.parser().package_map().AddMap(self._original_package_map)
         try:
             for kwargs in self._added_models:
@@ -694,6 +696,7 @@ class ModelVisualizer:
                     ),
                     position,
                 )
+                assert self._sliders is not None
                 self._sliders.SetPositions(position)
                 self._diagram.ForcedPublish(self._context)
 
@@ -739,6 +742,8 @@ class ModelVisualizer:
                     self._reload()
                     self._set_slider_values(slider_values)
                     self.meshcat().AddButton(stop_button_name, "Escape")
+                assert self._sliders is not None
+                assert self._context is not None
                 q = self._sliders.get_output_port().Eval(
                     self._sliders.GetMyContextFromRoot(self._context)
                 )
