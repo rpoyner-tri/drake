@@ -20,16 +20,16 @@ from pydrake.multibody.tree import (
 def AddFrameTriadIllustration(
     *,
     scene_graph: SceneGraph,
-    body: RigidBody = None,
-    frame: Frame = None,
-    frame_index: FrameIndex = None,
-    frame_id: FrameId = None,
-    plant: MultibodyPlant = None,
+    body: RigidBody | None = None,
+    frame: Frame | None = None,
+    frame_index: FrameIndex | None = None,
+    frame_id: FrameId | None = None,
+    plant: MultibodyPlant | None = None,
     name: str | None = None,
     length: float = 0.3,
     radius: float = 0.005,
     opacity: float = 0.9,
-    X_FT: RigidTransform = None,
+    X_FT: RigidTransform | None = None,
 ):
     """
     Adds illustration geometry representing the given frame using an RGB triad,
