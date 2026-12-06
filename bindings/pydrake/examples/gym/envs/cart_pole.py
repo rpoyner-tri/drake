@@ -207,14 +207,13 @@ def make_sim(
         X_PB = RigidTransform(
             RollPitchYaw(-np.pi / 2, 0, 0), np.array([0, -2.5, 0.4])
         )
-        rgbd_camera = builder.AddSystem(
-            RgbdSensor(
-                parent_id=scene_graph.world_frame_id(),
-                X_PB=X_PB,
-                color_camera=color_camera,
-                depth_camera=depth_camera,
-            )
+        rgbd_camera = RgbdSensor(
+            parent_id=scene_graph.world_frame_id(),
+            X_PB=X_PB,
+            color_camera=color_camera,
+            depth_camera=depth_camera,
         )
+        builder.AddSystem(rgbd_camera)
         builder.Connect(
             scene_graph.get_query_output_port(),
             rgbd_camera.query_object_input_port(),

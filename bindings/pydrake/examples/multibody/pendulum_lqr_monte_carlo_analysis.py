@@ -11,6 +11,7 @@ import numpy as np
 from pydrake.common import RandomGenerator, configure_logging
 from pydrake.multibody.parsing import Parser
 from pydrake.multibody.plant import MultibodyPlant
+from pydrake.multibody.tree import RevoluteJoint
 from pydrake.symbolic import Variable
 from pydrake.systems.analysis import MonteCarloSimulation, Simulator
 from pydrake.systems.controllers import LinearQuadraticRegulator
@@ -39,7 +40,8 @@ def main():
 
     # Assemble the Pendulum plant.
     builder = DiagramBuilder()
-    pendulum = builder.AddSystem(MultibodyPlant(0.0))
+    pendulum = MultibodyPlant(0.0)
+    builder.AddSystem(pendulum)
     Parser(builder, plant=pendulum).AddModelsFromUrl(
         url="package://drake/examples/pendulum/Pendulum.urdf"
     )
@@ -48,6 +50,7 @@ def main():
     # Set the pendulum to start at uniformly random
     # positions (but always zero velocity).
     elbow = pendulum.GetMutableJointByName("theta")
+    assert isinstance(elbow, RevoluteJoint)
     upright_theta = np.pi
     theta_expression = (
         Variable(name="theta", type=Variable.Type.RANDOM_UNIFORM) * 2.0 * np.pi
@@ -69,7 +72,7 @@ def main():
             Q,
             R,
             np.zeros(0),
-            actuation_port.get_index(),
+            int(actuation_port.get_index()),
         )
     )
 
