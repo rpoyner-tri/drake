@@ -127,6 +127,40 @@ def _respell_union_types(content):
         content = content[:begin] + " | ".join(args) + content[end:]
 
 
+def _elide_self_referencing_values(content):
+    """Within a class body, the class's own name is not yet bound, so a class
+    attribute whose value refers to the class itself (as nanobind emits for
+    the values of a nested enum that is exported into the class, e.g.,
+    `kFoo: Outer.Mode = Outer.Mode.kFoo`) cannot be resolved by a type checker.
+    Replaces the value of such an attribute with `...`.
+    """
+    attribute = re.compile(r"^(\s+)(\w+): ([\w.]+) = ([\w.]+)$")
+    class_def = re.compile(r"^(\s*)class (\w+)")
+    enclosing = []  # Stack of (indent, class name).
+    result = []
+    for line in content.split("\n"):
+        m = class_def.match(line)
+        if m:
+            indent = len(m.group(1))
+            while enclosing and enclosing[-1][0] >= indent:
+                enclosing.pop()
+            enclosing.append((indent, m.group(2)))
+        elif line.strip():
+            indent = len(line) - len(line.lstrip())
+            while enclosing and enclosing[-1][0] >= indent:
+                enclosing.pop()
+            m = attribute.match(line)
+            if m and enclosing:
+                _, name, annotation, value = m.groups()
+                class_name = enclosing[-1][1]
+                if annotation.split(".")[0] == class_name and (
+                    value.startswith(annotation + ".")
+                ):
+                    line = f"{m.group(1)}{name}: {annotation} = ..."
+        result.append(line)
+    return "\n".join(result)
+
+
 def _actual_main():
     # Our arguments are the list of *.pyi outputs wanted from stubgen.bzl
     # (which currently come from the `PYI_FILES = ...` defined in BUILD.bazel).
@@ -198,6 +232,7 @@ def _actual_main():
                     r" \| _InvalidVariantSelection\w+", "", content
                 )
                 content = _respell_union_types(content)
+                content = _elide_self_referencing_values(content)
                 # Nanobind emits an otherwise unused `_TemporaryName_*` alias
                 # for each instance of a private class template (e.g.,
                 # `_Serializer_[...]`), but the private class itself is not
