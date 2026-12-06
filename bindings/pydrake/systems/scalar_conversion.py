@@ -280,7 +280,6 @@ class TemplateSystem(TemplateClass):
             result._HandlePostConstructionScalarConversion[U](system_U)
             return result
 
-        _to_scalar_type.T = T
-        _to_scalar_type.U = U
-        _to_scalar_type.maybe = maybe
+        # Record the conversion on the function, for introspection.
+        _to_scalar_type.__dict__.update(T=T, U=U, maybe=maybe)
         return _to_scalar_type
