@@ -345,6 +345,7 @@ class _ViewerApplet:
         self._set_visible(False)
 
         message = self._load_message
+        assert message is not None
 
         # Add the links and their geometries.
         self._geom_paths = []

@@ -36,22 +36,20 @@ class PyPlotVisualizer(LeafSystem):
         # On Ubuntu the Debian package python3-tk is a recommended (but not
         # required) dependency of python3-matplotlib; help users understand
         # that by providing a nicer message upon a failure to import.
+        plt = None
         try:
             import matplotlib.pyplot as plt
-
-            self._plt = plt
         except ImportError as e:
-            if e.name == "tkinter":
-                self._plt = None
-            else:
+            if e.name != "tkinter":
                 raise
-        if self._plt is None:
+        if plt is None:
             raise NotImplementedError(
                 "On Ubuntu when using the default pyplot configuration (i.e.,"
                 " the TkAgg backend) you must 'sudo apt install python3-tk' to"
                 " obtain Tk support. Alternatively, you may set MPLBACKEND to"
                 " something else (e.g., Qt5Agg)."
             )
+        self._plt = plt
 
         # To help avoid small simulation time steps, we use a default period
         # that has an exact representation in binary floating point; see
