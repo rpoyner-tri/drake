@@ -3,6 +3,7 @@
 import importlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -73,6 +74,28 @@ def _copy_pyi(pyi_generated, output_root, pyi_outputs):
         shutil.copyfile(pyi, output_root / pyi)
 
 
+def _drop_dunder_imports(content):
+    """Removes imports of special methods (e.g., `__init__`) from other
+    modules.
+
+    When a class is re-exported by a module other than the one that bound it,
+    nanobind's stubgen sees that its methods belong to a different module, so
+    it imports them (as if they were module-level aliases) instead of writing
+    them out. Importing special methods as module-level names is never
+    meaningful, so we drop those imports.
+    """
+    name = r"__\w+__ as __\w+__"
+    content = re.sub(
+        rf"^from [\w.]+ import \(\n(?: +{name},?\n)+\)\n",
+        "",
+        content,
+        flags=re.MULTILINE,
+    )
+    return re.sub(
+        rf"^from [\w.]+ import {name}\n", "", content, flags=re.MULTILINE
+    )
+
+
 def _actual_main():
     # Our arguments are the list of *.pyi outputs wanted from stubgen.bzl
     # (which currently come from the `PYI_FILES = ...` defined in BUILD.bazel).
@@ -123,7 +146,7 @@ def _actual_main():
                 module = sys.modules[name]
                 stubgen = StubGen(module=module)
                 stubgen.put(module)
-                content = stubgen.get()
+                content = _drop_dunder_imports(stubgen.get())
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
