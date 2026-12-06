@@ -132,8 +132,7 @@ struct type_caster<drake::EigenPtr<T>> {
   template <typename U>
   using Cast = Value;
 
-  static constexpr auto Name =
-      const_name("Optional[") + InnerCaster::Name + const_name("]");
+  static constexpr auto Name = optional_name(InnerCaster::Name);
 
   bool from_python(handle src, uint32_t flags, cleanup_list* cleanup) noexcept {
     if (src.ptr() == Py_None) {
