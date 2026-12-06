@@ -148,6 +148,14 @@ class TestTriad(unittest.TestCase):
             actual_frame = inspect.GetFrameId(geom_id)
             self.assertEqual(actual_frame, expected_frame)
 
+    def test_frame_id_requires_plant(self):
+        body = self._plant.GetBodyByName("Link2")
+        frame_id = self._plant.GetBodyFrameIdIfExists(body.index())
+        with self.assertRaisesRegex(ValueError, "plant cannot be None"):
+            mut.AddFrameTriadIllustration(
+                scene_graph=self._scene_graph, frame_id=frame_id
+            )
+
     def test_redundant_plant_arg(self):
         # Pass a plant= even though it's not needed.
         # It's sliently cross-checked and accepted.
