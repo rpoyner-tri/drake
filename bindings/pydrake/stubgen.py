@@ -74,6 +74,59 @@ def _copy_pyi(pyi_generated, output_root, pyi_outputs):
         shutil.copyfile(pyi, output_root / pyi)
 
 
+def _split_top_level(text):
+    """Splits `text` at the commas that are not nested in brackets or quotes."""
+    parts = []
+    depth = 0
+    quote = None
+    start = 0
+    for i, c in enumerate(text):
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            parts.append(text[start:i].strip())
+            start = i + 1
+    parts.append(text[start:].strip())
+    return parts
+
+
+def _respell_union_types(content):
+    """Nanobind spells a PEP 604 union (`X | Y`) that appears in the
+    annotations of a Python-defined function as `types.UnionType[X, Y]`, which
+    is not a valid type. Respells such unions as `X | Y`.
+    """
+    marker = "types.UnionType["
+    while True:
+        begin = content.find(marker)
+        if begin < 0:
+            return content
+        # Find the matching close bracket.
+        depth = 1
+        quote = None
+        end = begin + len(marker)
+        while depth > 0:
+            c = content[end]
+            if quote:
+                if c == quote:
+                    quote = None
+            elif c in "'\"":
+                quote = c
+            elif c == "[":
+                depth += 1
+            elif c == "]":
+                depth -= 1
+            end += 1
+        args = _split_top_level(content[begin + len(marker) : end - 1])
+        content = content[:begin] + " | ".join(args) + content[end:]
+
+
 def _actual_main():
     # Our arguments are the list of *.pyi outputs wanted from stubgen.bzl
     # (which currently come from the `PYI_FILES = ...` defined in BUILD.bazel).
@@ -144,6 +197,7 @@ def _actual_main():
                 content = re.sub(
                     r" \| _InvalidVariantSelection\w+", "", content
                 )
+                content = _respell_union_types(content)
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
