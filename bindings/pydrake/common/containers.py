@@ -140,8 +140,10 @@ class NamedViewBase:
 
     def _str_like(self, *, per_field_op):
         """Provides human-readable breakout of each field and value."""
+        fields = self._fields
+        assert fields is not None
         value_strs = []
-        for i, field in enumerate(self._fields):
+        for i, field in enumerate(fields):
             value_strs.append("{}={}".format(field, per_field_op(self[i])))
         return "{}({})".format(self.__class__.__name__, ", ".join(value_strs))
 
@@ -163,7 +165,9 @@ class NamedViewBase:
     @classmethod
     def Zero(cls):
         """Constructs a view onto values set to all zeros."""
-        return cls([0] * len(cls._fields))
+        fields = cls._fields
+        assert fields is not None
+        return cls([0] * len(fields))
 
 
 def _sanitize_field_name(name: str):
