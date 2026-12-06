@@ -198,6 +198,16 @@ def _actual_main():
                     r" \| _InvalidVariantSelection\w+", "", content
                 )
                 content = _respell_union_types(content)
+                # Nanobind emits an otherwise unused `_TemporaryName_*` alias
+                # for each instance of a private class template (e.g.,
+                # `_Serializer_[...]`), but the private class itself is not
+                # defined in the stub. Drop those aliases.
+                content = re.sub(
+                    r"^_TemporaryName_\w+: TypeAlias = _[^\n]*\n+",
+                    "",
+                    content,
+                    flags=re.MULTILINE,
+                )
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
