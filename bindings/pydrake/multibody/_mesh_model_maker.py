@@ -88,7 +88,7 @@ class MeshModelMaker:
         density: float = 1000.0,
         mass: float | None = None,
         at_com: bool = False,
-        p_GoBo: np.array = None,
+        p_GoBo: np.ndarray | None = None,
         encoded_package: str = "auto",
     ):
         """
