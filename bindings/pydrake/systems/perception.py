@@ -105,10 +105,10 @@ class PointCloudConcatenation(LeafSystem):
 
         for id in self._id_list:
             point_cloud = self.EvalAbstractInput(
-                context, self._point_cloud_ports[id].get_index()
+                context, int(self._point_cloud_ports[id].get_index())
             ).get_value()
             X_CiSi = self.EvalAbstractInput(
-                context, self._transform_ports[id].get_index()
+                context, int(self._transform_ports[id].get_index())
             ).get_value()
 
             points[id] = _TransformPoints(
