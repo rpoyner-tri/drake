@@ -66,7 +66,7 @@ void DefineDifferentialIkLegacy(py::module_ m) {
         doc.DifferentialInverseKinematicsParameters.doc);
 
     cls  // BR
-        .def(py::init<int, int>(), py::arg("num_positions"),
+        .def(py::init<int, std::optional<int>>(), py::arg("num_positions"),
             py::arg("num_velocities") = std::nullopt, cls_doc.ctor.doc)
         .def("get_time_step", &Class::get_time_step, cls_doc.get_time_step.doc)
         .def("set_time_step", &Class::set_time_step, py::arg("dt"),
