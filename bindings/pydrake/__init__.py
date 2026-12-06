@@ -123,6 +123,8 @@ def _check_for_rtld_global_usages():
     if not using_rtld_global:
         return False
     init_file = torch.__file__
+    if init_file is None:
+        return False
     if init_file.endswith(".pyc"):
         init_file = init_file[:-1]
     if not init_file.endswith(".py"):
