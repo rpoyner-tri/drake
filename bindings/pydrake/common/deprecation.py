@@ -26,6 +26,7 @@ import os
 import re
 import sys
 from types import ModuleType
+from typing import cast
 import warnings
 
 # TODO(eric.cousineau): Make autocomplete ignore `ModuleShim` attributes
@@ -117,11 +118,12 @@ class ModuleShim:
         """
         old_module = sys.modules[name]
         if auto_all:
-            old_module.__all__ = [
+            old_module.__dict__["__all__"] = [
                 name for name in old_module.__dict__ if not name.startswith("_")
             ]
         new_module = cls(old_module, handler)
-        sys.modules[name] = new_module
+        # The shim is not a ModuleType subclass; it only behaves like one.
+        sys.modules[name] = cast(ModuleType, new_module)
 
 
 class DrakeDeprecationWarning(DeprecationWarning):
