@@ -3,6 +3,7 @@
 import importlib
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,49 @@ def _pydrake_modules():
 
     # Return a deterministic order to our caller.
     return sorted(result)
+
+
+_EQ_NE_RE = re.compile(
+    r"^(?P<indent> *)def (?P<name>__eq__|__ne__)\(self, (?P<arg>\w+): "
+    r"(?P<type>[^,]+), /\) -> bool: \.\.\.$"
+)
+
+
+def _widen_eq_ne(content):
+    """Widens the parameter of __eq__ and __ne__ stubs to `object`.
+
+    Python calls these methods with arguments of any type, and the bindings
+    return NotImplemented (so the result is False for ==) when the argument is
+    not one they accept. The generated signatures name only the accepted types,
+    which type checkers reject as an incompatible override of `object.__eq__`.
+    A lone signature is widened in place. A set of overloads gets a final
+    overload that takes `object`.
+    """
+    lines = content.split("\n")
+    out = []
+    for i, line in enumerate(lines):
+        match = _EQ_NE_RE.match(line)
+        if match is None:
+            out.append(line)
+            continue
+        indent, name, arg = match["indent"], match["name"], match["arg"]
+        widened = f"{indent}def {name}(self, {arg}: object, /) -> bool: ..."
+        # Look back and ahead (skipping blank lines) for neighboring overloads.
+        before = next((x for x in reversed(lines[:i]) if x.strip()), "")
+        after = [x for x in lines[i + 1 : i + 4] if x.strip()]
+        is_overload = before.strip() == "@overload"
+        if not is_overload:
+            out.append(widened)
+            continue
+        out.append(line)
+        continues = (
+            len(after) >= 2
+            and after[0].strip() == "@overload"
+            and after[1].startswith(f"{indent}def {name}(")
+        )
+        if not continues:
+            out.extend(["", f"{indent}@overload", widened])
+    return "\n".join(out)
 
 
 def _pyi_generated(directory: Path):
@@ -123,7 +167,7 @@ def _actual_main():
                 module = sys.modules[name]
                 stubgen = StubGen(module=module)
                 stubgen.put(module)
-                content = stubgen.get()
+                content = _widen_eq_ne(stubgen.get())
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
