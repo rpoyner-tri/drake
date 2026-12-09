@@ -39,10 +39,10 @@ void DoScalarDependentDefinitions(py::module_ m, T) {
           cls_doc.EvaluateUnivariate.doc)
       .def("Derivative", &Class::Derivative, py::arg("derivative_order") = 1,
           cls_doc.Derivative.doc)
-      .def("Integral", &Class::Integral, py::arg("integration_constant") = 0.0,
-          cls_doc.Integral.doc)
+      .def("Integral", &Class::Integral,
+          py::arg("integration_constant") = T(0.0), cls_doc.Integral.doc)
       .def("CoefficientsAlmostEqual", &Class::CoefficientsAlmostEqual,
-          py::arg("other"), py::arg("tol") = 0.0,
+          py::arg("other"), py::arg("tol") = T(0.0),
           py::arg("tol_type") = ToleranceType::kAbsolute,
           cls_doc.CoefficientsAlmostEqual.doc)
       // Arithmetic

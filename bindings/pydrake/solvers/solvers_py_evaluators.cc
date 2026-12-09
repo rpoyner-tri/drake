@@ -711,7 +711,7 @@ void BindEvaluatorsAndBindings(py::module_ m) {
               const Eigen::VectorXd& new_b) {
             self.UpdateCoefficients(new_A, new_b);
           },
-          py::arg("new_A"), py::arg("new_b") = 0,
+          py::arg("new_A"), py::arg("new_b"),
           doc.L1NormCost.UpdateCoefficients.doc)
       .def("update_A_entry", &L1NormCost::update_A_entry, py::arg("i"),
           py::arg("j"), py::arg("val"), doc.L1NormCost.update_A_entry.doc)
@@ -738,7 +738,7 @@ void BindEvaluatorsAndBindings(py::module_ m) {
                 const Eigen::VectorXd& new_b) {
               self.UpdateCoefficients(new_A, new_b);
             },
-            py::arg("new_A"), py::arg("new_b") = 0,
+            py::arg("new_A"), py::arg("new_b"),
             doc.L2NormCost.UpdateCoefficients.doc_dense_A)
         .def(
             "UpdateCoefficients",
@@ -746,7 +746,7 @@ void BindEvaluatorsAndBindings(py::module_ m) {
                 const Eigen::VectorXd& new_b) {
               self.UpdateCoefficients(new_A, new_b);
             },
-            py::arg("new_A"), py::arg("new_b") = 0,
+            py::arg("new_A"), py::arg("new_b"),
             doc.L2NormCost.UpdateCoefficients.doc_sparse_A);
   }
 
@@ -763,7 +763,7 @@ void BindEvaluatorsAndBindings(py::module_ m) {
               const Eigen::VectorXd& new_b) {
             self.UpdateCoefficients(new_A, new_b);
           },
-          py::arg("new_A"), py::arg("new_b") = 0,
+          py::arg("new_A"), py::arg("new_b"),
           doc.LInfNormCost.UpdateCoefficients.doc)
       .def("update_A_entry", &LInfNormCost::update_A_entry, py::arg("i"),
           py::arg("j"), py::arg("val"), doc.LInfNormCost.update_A_entry.doc)

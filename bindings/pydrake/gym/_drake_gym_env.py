@@ -42,9 +42,9 @@ class DrakeGymEnv(gym.Env):
         action_space: gym.spaces.Space | None,
         observation_space: gym.spaces.Space | None,
         reward: Callable[[System, Context], float] | OutputPortIndex | str,
-        action_port_id: InputPort | InputPortIndex | str = None,
-        observation_port_id: OutputPortIndex | str = None,
-        render_rgb_port_id: OutputPortIndex | str = None,
+        action_port_id: InputPort | InputPortIndex | str | None = None,
+        observation_port_id: OutputPortIndex | str | None = None,
+        render_rgb_port_id: OutputPortIndex | str | None = None,
         render_mode: str = "human",
         reset_handler: Callable[[Simulator, Context, int | None], None]
         | None = None,

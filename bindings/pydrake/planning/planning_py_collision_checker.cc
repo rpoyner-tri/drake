@@ -212,7 +212,7 @@ void DefinePlanningCollisionChecker(py::module_ m) {
             &Class::CheckContextConfigCollisionFree, py::arg("model_context"),
             py::arg("q"), cls_doc.CheckContextConfigCollisionFree.doc)
         .def("CheckConfigsCollisionFree", &Class::CheckConfigsCollisionFree,
-            py::arg("configs"), py::arg("parallelize") = true,
+            py::arg("configs"), py::arg("parallelize") = Parallelism::Max(),
             py::call_guard<py::gil_scoped_release>(),
             cls_doc.CheckConfigsCollisionFree.doc)
         .def("SetDistanceAndInterpolationProvider",
@@ -284,11 +284,11 @@ void DefinePlanningCollisionChecker(py::module_ m) {
             py::arg("q1"), py::arg("q2"))
         .def("CheckEdgeCollisionFreeParallel",
             &Class::CheckEdgeCollisionFreeParallel, py::arg("q1"),
-            py::arg("q2"), py::arg("parallelize") = true,
+            py::arg("q2"), py::arg("parallelize") = Parallelism::Max(),
             py::call_guard<py::gil_scoped_release>(),
             cls_doc.CheckEdgeCollisionFreeParallel.doc)
         .def("CheckEdgesCollisionFree", &Class::CheckEdgesCollisionFree,
-            py::arg("edges"), py::arg("parallelize") = true,
+            py::arg("edges"), py::arg("parallelize") = Parallelism::Max(),
             py::call_guard<py::gil_scoped_release>(),
             cls_doc.CheckEdgesCollisionFree.doc)
         .def("MeasureEdgeCollisionFree", &Class::MeasureEdgeCollisionFree,
@@ -301,11 +301,11 @@ void DefinePlanningCollisionChecker(py::module_ m) {
             cls_doc.MeasureContextEdgeCollisionFree.doc)
         .def("MeasureEdgeCollisionFreeParallel",
             &Class::MeasureEdgeCollisionFreeParallel, py::arg("q1"),
-            py::arg("q2"), py::arg("parallelize") = true,
+            py::arg("q2"), py::arg("parallelize") = Parallelism::Max(),
             py::call_guard<py::gil_scoped_release>(),
             cls_doc.MeasureEdgeCollisionFreeParallel.doc)
         .def("MeasureEdgesCollisionFree", &Class::MeasureEdgesCollisionFree,
-            py::arg("edges"), py::arg("parallelize") = true,
+            py::arg("edges"), py::arg("parallelize") = Parallelism::Max(),
             py::call_guard<py::gil_scoped_release>(),
             cls_doc.MeasureEdgesCollisionFree.doc)
         .def("CalcRobotClearance", &Class::CalcRobotClearance, py::arg("q"),
@@ -318,7 +318,7 @@ void DefinePlanningCollisionChecker(py::module_ m) {
             cls_doc.CalcContextRobotClearance.doc)
         .def("CalcRobotClearances", &Class::CalcRobotClearances,
             py::arg("configs"), py::arg("influence_distance"),
-            py::arg("parallelize") = true,
+            py::arg("parallelize") = Parallelism::Max(),
             py::call_guard<py::gil_scoped_release>(),
             cls_doc.CalcRobotClearances.doc)
         .def("MaxNumDistances", &Class::MaxNumDistances,
