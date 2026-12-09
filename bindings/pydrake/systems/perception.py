@@ -33,6 +33,9 @@ def _ConcatenatePointClouds(points_dict, colors_dict):
         else:
             scene_colors = np.hstack((colors_dict[id], scene_colors))
 
+    assert scene_points is not None and scene_colors is not None, (
+        "At least one point cloud is required."
+    )
     valid_indices = np.logical_not(np.isnan(scene_points))
 
     scene_points = scene_points[:, valid_indices[0, :]]
