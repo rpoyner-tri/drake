@@ -125,8 +125,8 @@ class FormatDriver(metaclass=abc.ABCMeta):
         inertial_facts: ElementFacts,
         pose: list,
         mass: float,
-        moments: list,
-        products: list,
+        moments: np.ndarray,
+        products: np.ndarray,
     ) -> bytes:
         """Returns formatted XML bytes for the repaired inertial tag.
 
@@ -232,7 +232,7 @@ def adjusted_element_end_index(input_bytes: bytes, facts: ElementFacts) -> int:
 
 def make_format_helpers(
     facts: ElementFacts,
-) -> (Callable[[int], str], Callable[[], str]):
+) -> tuple[Callable[[int], str], Callable[[], str]]:
     """Returns two callable functions that help format white space for output
     XML elements.
 
@@ -319,8 +319,8 @@ class UrdfDriver(FormatDriver):
         inertial_facts: ElementFacts,
         pose: list,
         mass: float,
-        moments: list,
-        products: list,
+        moments: np.ndarray,
+        products: np.ndarray,
     ) -> bytes:
         end = adjusted_element_end_index(input_bytes, inertial_facts)
         inertia_output = f"""\
@@ -401,8 +401,8 @@ class SdformatDriver(FormatDriver):
         inertial_facts: ElementFacts,
         pose: list,
         mass: float,
-        moments: list,
-        products: list,
+        moments: np.ndarray,
+        products: np.ndarray,
     ) -> bytes:
         end = adjusted_element_end_index(input_bytes, inertial_facts)
         pose_output = " ".join([gfmt(x) for x in pose])
@@ -583,7 +583,7 @@ class XmlInertiaMapper:
         inertial_facts: ElementFacts,
         spatial_inertia: SpatialInertia,
         pose: list,
-    ) -> str:
+    ) -> bytes:
         # Extract the mass properties.
         mass = spatial_inertia.get_mass()
         rot = spatial_inertia.CalcRotationalInertia()
@@ -626,10 +626,9 @@ class InertiaProcessor:
         self._geom_inertia_role_order = geom_inertia_role_order
         self._density = density
 
-    def _maybe_fix_inertia(self, body_index: BodyIndex) -> [
-        SpatialInertia,
-        list,
-    ] | None:
+    def _maybe_fix_inertia(
+        self, body_index: BodyIndex
+    ) -> tuple[SpatialInertia, list] | None:
         assert int(body_index) < self._plant.num_bodies(), (
             body_index,
             self._plant.num_bodies(),
