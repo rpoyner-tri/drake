@@ -46,7 +46,8 @@ class DrakeGymEnv(gym.Env):
         observation_port_id: OutputPortIndex | str = None,
         render_rgb_port_id: OutputPortIndex | str = None,
         render_mode: str = "human",
-        reset_handler: Callable[[Simulator, Context], None] | None = None,
+        reset_handler: Callable[[Simulator, Context, int | None], None]
+        | None = None,
         info_handler: Callable[[Simulator], dict] | None = None,
         hardware: bool = False,
     ):
@@ -92,7 +93,9 @@ class DrakeGymEnv(gym.Env):
                 ``rgb_array`` evaluates the ``render_rgb_port`` and ``ansi``
                 calls ``__repr__`` on the system Context.
             reset_handler: A function that sets the home state
-                (plant, and/or env.) at ``reset()``.
+                (plant, and/or env.) at ``reset()``. It is called as
+                ``reset_handler(simulator, context, seed)``, where ``seed`` is
+                the seed passed to ``reset()`` (possibly None).
                 The reset state can be specified in one of
                 the two ways:
                 (if ``reset_handler`` is None) setting random context using
