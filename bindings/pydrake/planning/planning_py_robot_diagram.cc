@@ -84,7 +84,7 @@ void DefinePlanningRobotDiagram(py::module_ m) {
               cls_doc.IsDiagramBuilt.doc)
           .def(
               "Build",
-              [](RobotDiagramBuilder<T>* self) {
+              [](RobotDiagramBuilder<T>* self) -> PyTyped<RobotDiagram<T>> {
                 // Construct a ref_cycle between the DiagramBuilder python
                 // wrapper and the RobotDiagram python wrapper, to maintain the
                 // lifetime semantics attached to the DiagramBuilder python
@@ -118,7 +118,7 @@ void DefinePlanningRobotDiagram(py::module_ m) {
                 internal::make_arbitrary_ref_cycle(
                     py_builder, py_diagram, "RobotDiagramBuilder::Build");
                 // Return the py::object that owns the diagram.
-                return py_diagram;
+                return PyTyped<RobotDiagram<T>>(py_diagram);
               },
               cls_doc.Build.doc);
     }

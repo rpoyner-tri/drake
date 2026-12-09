@@ -286,24 +286,26 @@ void DefineConvexSetBaseClassAndSubclasses(py::module_ m) {
             py::arg("remove_empty_sets") = true)
         .def(
             "sets",
-            [](Class* self) {
+            [](Class* self) -> PyTypedList<ConvexSet> {
               std::vector<const geometry::optimization::ConvexSet*> sets;
               for (auto& set : self->sets()) {
                 sets.push_back(set.get());
               }
               py::object self_py = py::cast(self, py_rvp::reference);
-              return py::cast(sets, py_rvp::reference_internal, self_py);
+              return AsTypedList<ConvexSet>(
+                  py::cast(sets, py_rvp::reference_internal, self_py));
             },
             cls_doc.sets.doc)
         .def(
             "participating_sets",
-            [](Class* self) {
+            [](Class* self) -> PyTypedList<ConvexSet> {
               std::vector<const geometry::optimization::ConvexSet*> sets;
               for (auto& set : self->participating_sets()) {
                 sets.push_back(set.get());
               }
               py::object self_py = py::cast(self, py_rvp::reference);
-              return py::cast(sets, py_rvp::reference_internal, self_py);
+              return AsTypedList<ConvexSet>(
+                  py::cast(sets, py_rvp::reference_internal, self_py));
             },
             cls_doc.sets.doc)
         .def("empty_sets_removed", &Class::empty_sets_removed,
@@ -685,7 +687,7 @@ void DefineIris(py::module_ m) {
             cls_doc.num_collision_infeasible_samples.doc)
         .def_prop_rw(
             "configuration_obstacles",
-            [](const IrisOptions& self) {
+            [](const IrisOptions& self) -> PyTypedList<ConvexSet> {
               std::vector<const ConvexSet*> convex_sets;
               for (const copyable_unique_ptr<ConvexSet>& convex_set :
                   self.configuration_obstacles) {
@@ -694,7 +696,8 @@ void DefineIris(py::module_ m) {
               py::object self_py = py::cast(self, py_rvp::reference);
               // Keep alive, ownership: each item in `convex_sets` keeps `self`
               // alive.
-              return py::cast(convex_sets, py_rvp::reference_internal, self_py);
+              return AsTypedList<ConvexSet>(
+                  py::cast(convex_sets, py_rvp::reference_internal, self_py));
             },
             [](IrisOptions& self, const std::vector<ConvexSet*>& sets) {
               self.configuration_obstacles = CloneConvexSets(sets);

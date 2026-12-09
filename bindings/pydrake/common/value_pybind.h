@@ -66,7 +66,7 @@ class_<Class, drake::AbstractValue> AddValueInstantiation(py::module_ scope) {
   if constexpr (has_get_mutable_value) {
     // N.B. This implies that `Object` will be copied by value; however, it is
     // only a shallow copy of the pointer, not a deep copy of the object.
-    constexpr auto return_policy = []() {
+    [[maybe_unused]] constexpr auto return_policy = []() {
       if constexpr (std::is_same_v<T, Object>) {
         return py_rvp::copy;
       } else {
@@ -84,10 +84,24 @@ will
 be destroyed when it is replaced, since it is stored using `unique_ptr<>`.
   )""";
     }
-    py_class  // BR
-        .def("get_value", &Class::get_value, return_policy)
-        .def("get_mutable_value", &Class::get_mutable_value, return_policy)
-        .def("set_value", &Class::set_value, set_value_docstring.c_str());
+    if constexpr (std::is_same_v<T, Object>) {
+      // The value has no static type, so say so (typing.Any in the stubs).
+      py_class  // BR
+          .def("get_value",
+              [](const Class& self) -> PyAny {
+                return AsAny(
+                    self.get_value().template to_pyobject<py::object>());
+              })
+          .def("get_mutable_value", [](Class& self) -> PyAny {
+            return AsAny(
+                self.get_mutable_value().template to_pyobject<py::object>());
+          });
+    } else {
+      py_class  // BR
+          .def("get_value", &Class::get_value, return_policy)
+          .def("get_mutable_value", &Class::get_mutable_value, return_policy);
+    }
+    py_class.def("set_value", &Class::set_value, set_value_docstring.c_str());
   } else {
     py_class  // BR
         .def("get_value", &Class::get_value)

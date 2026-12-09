@@ -299,22 +299,22 @@ void DefineModuleSchema(py::module_ m) {
     // need to support attribute operations on Rotation that should actually
     // apply to the Rotation::value member field instead. We'll achieve that by
     // adding special-cases to getattr and setattr.
-    cls.def("__getattr__", [](const Class& self, py::str name) -> py::object {
+    cls.def("__getattr__", [](const Class& self, py::str name) -> PyAny {
       if (std::holds_alternative<Rotation::Rpy>(self.value)) {
         const std::string_view name_cxx(name.c_str());
         if (name_cxx == "deg") {
           py::object self_py = py::cast(self, py_rvp::reference);
-          return self_py.attr("value").attr(name);
+          return AsAny(self_py.attr("value").attr(name));
         }
       }
       if (std::holds_alternative<Rotation::AngleAxis>(self.value)) {
         const std::string_view name_cxx(name.c_str());
         if ((name_cxx == "angle_deg") || (name_cxx == "axis")) {
           py::object self_py = py::cast(self, py_rvp::reference);
-          return self_py.attr("value").attr(name);
+          return AsAny(self_py.attr("value").attr(name));
         }
       }
-      return py::eval("object.__getattr__", py::globals())(self, name);
+      return AsAny(py::eval("object.__getattr__", py::globals())(self, name));
     });
     cls.def("__setattr__", [](Class& self, py::str name, py::object value) {
       if (std::holds_alternative<Rotation::Rpy>(self.value)) {

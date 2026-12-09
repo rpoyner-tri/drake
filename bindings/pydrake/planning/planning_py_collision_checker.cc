@@ -27,7 +27,7 @@ namespace {
 
 // Returns a Python clone of `self`, which keeps `self` alive. See the comment
 // at the definition of the Clone() binding.
-py::object CloneKeepingOriginalAlive(
+PyTyped<planning::CollisionChecker> CloneKeepingOriginalAlive(
     const planning::CollisionChecker* self, const std::string& location_hint) {
   py::object clone_py =
       py::cast(self->Clone().release(), py_rvp::take_ownership);
@@ -35,7 +35,7 @@ py::object CloneKeepingOriginalAlive(
       py::cast(
           const_cast<planning::CollisionChecker*>(self), py_rvp::reference),
       location_hint);
-  return clone_py;
+  return PyTyped<planning::CollisionChecker>(clone_py);
 }
 
 }  // namespace

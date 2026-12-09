@@ -83,13 +83,13 @@ void BindPiecewisePolynomialSerialize(PyClass* cls) {
   // to getattr (and setattr) on "breaks" and "polynomials". However, we don't
   // want to expose those properties to users so we'll respell the name to add a
   // leading underscore, and bind the properties using the private name.
-  cls->def("__getattr__", [](Class& self, py::str name) -> py::object {
+  cls->def("__getattr__", [](Class& self, py::str name) -> PyAny {
     py::object self_py = py::cast(self, py_rvp::reference);
     const std::string_view name_cxx(name.c_str());
     if (name_cxx == "breaks") {
-      return self_py.attr("_breaks");
+      return AsAny(self_py.attr("_breaks"));
     } else if (name_cxx == "polynomials") {
-      return self_py.attr("_polynomials");
+      return AsAny(self_py.attr("_polynomials"));
     }
     throw py::attribute_error(
         fmt::format("PiecewisePolynomial has no attribute '{}'", name_cxx)

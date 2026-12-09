@@ -51,7 +51,8 @@ namespace {
 // can outlive the `MultipleShooting` object, and its evaluator would then be
 // left holding a pointer to a freed callable.) Returns the Python object for
 // `binding`.
-py::object KeepCallbackAlive(py::handle self_py,
+PyTyped<solvers::Binding<solvers::VisualizationCallback>> KeepCallbackAlive(
+    py::handle self_py,
     solvers::Binding<solvers::VisualizationCallback> binding,
     const py::callable& callback, const std::string& location_hint) {
   py::object evaluator_py = py::cast(binding.evaluator());
@@ -60,7 +61,7 @@ py::object KeepCallbackAlive(py::handle self_py,
       evaluator_py, callback, location_hint);
   py::object binding_py = py::cast(std::move(binding));
   internal::make_arbitrary_ref_link(binding_py, evaluator_py, location_hint);
-  return binding_py;
+  return PyTyped<solvers::Binding<solvers::VisualizationCallback>>(binding_py);
 }
 
 drake::planning::trajectory_optimization::MultipleShooting::TrajectoryCallback
@@ -495,7 +496,8 @@ void DefinePlanningTrajectoryOptimization(py::module_ m) {
             py_rvp::reference_internal, subgraph_doc.Edges.doc)
         .def(
             "regions",
-            [](Class::Subgraph* self) {
+            [](Class::Subgraph* self)
+                -> PyTypedList<geometry::optimization::ConvexSet> {
               std::vector<const geometry::optimization::ConvexSet*> regions;
               for (auto& region : self->regions()) {
                 regions.push_back(region.get());
@@ -503,7 +505,8 @@ void DefinePlanningTrajectoryOptimization(py::module_ m) {
               py::object self_py = py::cast(self, py_rvp::reference);
               // Keep alive, ownership: each item in `regions` keeps `self`
               // alive.
-              return py::cast(regions, py_rvp::reference_internal, self_py);
+              return AsTypedList<geometry::optimization::ConvexSet>(
+                  py::cast(regions, py_rvp::reference_internal, self_py));
             },
             subgraph_doc.regions.doc)
         .def("AddTimeCost", &Class::Subgraph::AddTimeCost,

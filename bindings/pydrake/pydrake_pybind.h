@@ -99,6 +99,52 @@ namespace py = nanobind;
 /// the @ref PydrakeReturnValuePolicy "Return Value Policy" section.
 using py_rvp = py::rv_policy;
 
+// The type of a Python result whose type is only known at runtime. Under
+// nanobind, the generated stubs spell this `typing.Any` (instead of `object`,
+// which would force callers to cast). pybind11 has no such type, so it falls
+// back to py::object. Use AsAny() to convert a py::object into a PyAny.
+#ifdef PYDRAKE_USE_PYBIND11
+using PyAny = py::object;
+inline PyAny AsAny(py::object value) {
+  return value;
+}
+#else  // PYDRAKE_USE_NANOBIND
+using PyAny = py::any;
+inline PyAny AsAny(py::object value) {
+  return py::steal<py::any>(value.release());
+}
+#endif
+
+// A py::object that nanobind describes as `T` in the generated stubs, which is
+// useful when a binding must return an untyped object (e.g., to manage
+// lifetimes by hand) but the result is known to be a `T`. pybind11 has no such
+// notion, so it is a plain py::object there. Example:
+//   [](...) -> PyTyped<Foo> { return PyTyped<Foo>(py::cast(...)); }
+#ifdef PYDRAKE_USE_PYBIND11
+template <typename T>
+using PyTyped = py::object;
+#else  // PYDRAKE_USE_NANOBIND
+template <typename T>
+using PyTyped = py::typed<py::object, T>;
+#endif
+
+// Like PyTyped, but for a Python list whose items are known to be `T`.
+#ifdef PYDRAKE_USE_PYBIND11
+template <typename T>
+using PyTypedList = py::list;
+template <typename T>
+PyTypedList<T> AsTypedList(py::object value) {
+  return py::reinterpret_steal<py::list>(value.release());
+}
+#else  // PYDRAKE_USE_NANOBIND
+template <typename T>
+using PyTypedList = py::typed<py::list, T>;
+template <typename T>
+PyTypedList<T> AsTypedList(py::object value) {
+  return PyTypedList<T>(py::steal<py::list>(value.release()));
+}
+#endif
+
 // This alias helps ease Drake's transition to nanobind.
 #ifdef PYDRAKE_USE_PYBIND11
 using py::class_;

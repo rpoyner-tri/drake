@@ -2,8 +2,11 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
+
+#include <fmt/format.h>
 
 #include "drake/bindings/generated_docstrings/multibody_plant.h"
 #include "drake/bindings/generated_docstrings/multibody_tree.h"
@@ -34,6 +37,32 @@
 #include "drake/multibody/plant/propeller.h"
 #include "drake/multibody/plant/wing.h"
 #include "drake/multibody/tree/spatial_inertia.h"
+
+namespace drake {
+namespace pydrake {
+namespace internal {
+// A type that exists only to name, in the generated stubs, the type of the
+// array returned by MultibodyPlant.CalcHessianSpatialVelocity.
+template <typename T>
+struct HessianSpatialVelocityArray {};
+}  // namespace internal
+}  // namespace pydrake
+}  // namespace drake
+
+#ifdef PYDRAKE_USE_NANOBIND
+namespace nanobind {
+namespace detail {
+// The array has shape (n, 6, n). For T=double it holds floats; otherwise it
+// holds objects (AutoDiffXd or Expression).
+template <typename T>
+struct type_caster<drake::pydrake::internal::HessianSpatialVelocityArray<T>> {
+  static constexpr auto Name = const_name<std::is_same_v<T, double>>(
+      "Annotated[NDArray[numpy.float64], dict(shape=(None, 6, None))]",
+      "Annotated[NDArray[numpy.object_], dict(shape=(None, 6, None))]");
+};
+}  // namespace detail
+}  // namespace nanobind
+#endif
 
 namespace drake {
 namespace pydrake {
@@ -676,18 +705,20 @@ void DoScalarDependentDefinitions(py::module_ m, T) {
         [](const Class* self, const systems::Context<T>& context,
             JacobianWrtVariable with_respect_to, const Frame<T>& frame_B,
             const Eigen::Ref<const Vector3<T>>& p_BoBp_B,
-            const Frame<T>& frame_A, const Frame<T>& frame_E) {
-          std::vector<Matrix6X<T>> Hs_V_ABp_E;
-          self->CalcHessianSpatialVelocity(context, with_respect_to, frame_B,
-              p_BoBp_B, frame_A, frame_E, &Hs_V_ABp_E);
-          // Return the n slices of 6 x n as one array of shape (n, 6, n).
-          const int n = static_cast<int>(Hs_V_ABp_E.size());
-          MatrixX<T> stacked(6 * n, n);
-          for (int i = 0; i < n; ++i) {
-            stacked.template middleRows<6>(6 * i) = Hs_V_ABp_E[i];
-          }
-          return py::cast(std::move(stacked)).attr("reshape")(n, 6, n);
-        };
+            const Frame<T>& frame_A, const Frame<T>& frame_E)
+        -> PyTyped<internal::HessianSpatialVelocityArray<T>> {
+      std::vector<Matrix6X<T>> Hs_V_ABp_E;
+      self->CalcHessianSpatialVelocity(context, with_respect_to, frame_B,
+          p_BoBp_B, frame_A, frame_E, &Hs_V_ABp_E);
+      // Return the n slices of 6 x n as one array of shape (n, 6, n).
+      const int n = static_cast<int>(Hs_V_ABp_E.size());
+      MatrixX<T> stacked(6 * n, n);
+      for (int i = 0; i < n; ++i) {
+        stacked.template middleRows<6>(6 * i) = Hs_V_ABp_E[i];
+      }
+      return PyTyped<internal::HessianSpatialVelocityArray<T>>(
+          py::cast(std::move(stacked)).attr("reshape")(n, 6, n));
+    };
     cls  // BR
         .def("CalcJacobianSpatialVelocity", CalcJacobianSpatialVelocity,
             py::arg("context"), py::arg("with_respect_to"), py::arg("frame_B"),

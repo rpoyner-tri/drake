@@ -375,8 +375,10 @@ void DefineSymbolicMonolith(py::module_ m) {
       .def("to_string", &Expression::to_string, doc_expression.to_string.doc)
       .def(
           "Unapply",
-          [m](const symbolic::Expression& e) {
-            return internal::Unapply(m, e);
+          [m](const symbolic::Expression& e)
+              -> PyTyped<std::tuple<py::callable, py::list>> {
+            return PyTyped<std::tuple<py::callable, py::list>>(
+                internal::Unapply(m, e));
           },
           internal::kUnapplyExpressionDoc)
       .def("Expand", &Expression::Expand, doc_expression.Expand.doc)
@@ -637,7 +639,11 @@ void DefineSymbolicMonolith(py::module_ m) {
           doc_formula.ctor.doc_1args_var)
       .def(
           "Unapply",
-          [m](const symbolic::Formula& f) { return internal::Unapply(m, f); },
+          [m](const symbolic::Formula& f)
+              -> PyTyped<std::tuple<py::callable, py::list>> {
+            return PyTyped<std::tuple<py::callable, py::list>>(
+                internal::Unapply(m, f));
+          },
           internal::kUnapplyFormulaDoc)
       .def("get_kind", &Formula::get_kind, doc_formula.get_kind.doc)
       .def("GetFreeVariables", &Formula::GetFreeVariables,
