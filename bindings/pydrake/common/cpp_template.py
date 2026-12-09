@@ -394,7 +394,8 @@ class TemplateClass(TemplateBase):
             scope = _get_module_from_stack()
         TemplateBase.__init__(self, name, scope=scope, **kwargs)
 
-    def _on_add(self, param, cls, skip_rename):
+    def _on_add(self, param, instantiation, skip_rename):
+        cls = instantiation
         # Unless this class was a default template instantiation, we need to
         # rename it now to describe its template arguments. (Most templated
         # C++ classes are bound using the TemporaryClassName() function.)
@@ -465,7 +466,8 @@ def _rename_callable(f, scope, name, cls=None):
 class TemplateFunction(TemplateBase):
     """Extension of `TemplateBase` for functions."""
 
-    def _on_add(self, param, func, skip_rename):
+    def _on_add(self, param, instantiation, skip_rename):
+        func = instantiation
         assert skip_rename is False
         new_name = self._instantiation_name(param, mangle=True)
         func = _rename_callable(func, self._scope, new_name)
@@ -484,7 +486,8 @@ class TemplateMethod(TemplateBase):
         # only.
         self._cls = cls
 
-    def _on_add(self, param, func, skip_rename):
+    def _on_add(self, param, instantiation, skip_rename):
+        func = instantiation
         assert skip_rename is False
         new_name = self._instantiation_name(param, mangle=True)
         func = _rename_callable(func, self._scope, new_name, self._cls)
