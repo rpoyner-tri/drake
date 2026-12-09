@@ -105,12 +105,18 @@ def AddFrameTriadIllustration(
         frame_id = plant.GetBodyFrameIdOrThrow(body.index())
     if frame is None:
         assert frame_id is not None
+        if plant is None:
+            raise ValueError("When using frame_id=, the plant cannot be None.")
         frame = plant.GetBodyFromFrameId(frame_id).body_frame()
     if name is None:
         name = f"{frame.name()}({int(frame.model_instance())})"
     brightness = 1 if frame.is_body_frame() else 0.5
 
+    # Every path above has resolved a plant and a frame id.
+    assert plant is not None
+    assert frame_id is not None
     source_id = plant.get_source_id()
+    assert source_id is not None, "The plant is not registered as a source."
     eye = np.eye(3)
     result = []
     for i, char in enumerate(("x", "y", "z")):
