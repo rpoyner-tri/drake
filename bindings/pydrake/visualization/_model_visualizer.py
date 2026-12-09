@@ -474,21 +474,20 @@ class ModelVisualizer:
         self._builder.plant().Finalize()
 
         # (Re-)initialize the meshcat instance, creating one if needed.
-        self.meshcat()
-        self._meshcat.Delete()
-        self._meshcat.DeleteAddedControls()
+        self.meshcat().Delete()
+        self.meshcat().DeleteAddedControls()
 
         if self._no_lights:
-            self._meshcat.SetProperty("/Lights", "visible", False)
+            self.meshcat().SetProperty("/Lights", "visible", False)
 
         if self._environment_map.is_file():
-            self._meshcat.SetEnvironmentMap(self._environment_map)
+            self.meshcat().SetEnvironmentMap(self._environment_map)
 
         # We want to place the Reload Model Files button far away from the
         # Stop Running button, hence the work to do this here.
         if self._added_models:
             self._reload_button_name = "Reload Model Files"
-            self._meshcat.AddButton(self._reload_button_name)
+            self.meshcat().AddButton(self._reload_button_name)
 
         # Connect to meldis and meshcat.
         # Meldis and meshcat provide simultaneous visualization of
@@ -501,7 +500,7 @@ class ModelVisualizer:
             plant=self._builder.plant(),
             scene_graph=self._builder.scene_graph(),
             builder=self._builder.builder(),
-            meshcat=self._meshcat,
+            meshcat=self.meshcat(),
         )
 
         # Add a render camera so we can show role=perception images. The
@@ -540,7 +539,7 @@ class ModelVisualizer:
         # adjustable so that the slider names are better visible.
         self._sliders = self._builder.builder().AddNamedSystem(
             "joint_sliders",
-            JointSliders(meshcat=self._meshcat, plant=self._builder.plant()),
+            JointSliders(meshcat=self.meshcat(), plant=self._builder.plant()),
         )
 
         # Connect to PyPlot.
@@ -655,7 +654,7 @@ class ModelVisualizer:
             return
 
         self._last_camera_time = time.time()
-        X_WC = self._meshcat.GetTrackedCameraPose()
+        X_WC = self.meshcat().GetTrackedCameraPose()
         if X_WC is None:
             return
 
@@ -706,14 +705,14 @@ class ModelVisualizer:
             url_params = ""
             if self._show_rgbd_sensor:
                 url_params = "?tracked_camera=on"
-            url = self._meshcat.web_url() + url_params
+            url = self.meshcat().web_url() + url_params
             _webbrowser_open(url=url, new=True)
         elif self._show_rgbd_sensor:
             logging.getLogger("drake").info(
                 "You've requested to show the RGBD Sensor. To control the "
                 "sensor position, make sure you open one browser to the "
                 "following url:\n\n"
-                f"\t{self._meshcat.web_url()}?tracked_camera=on\n"
+                f"\t{self.meshcat().web_url()}?tracked_camera=on\n"
             )
 
         # Wait for the user to cancel us.
@@ -724,22 +723,22 @@ class ModelVisualizer:
             )
 
         try:
-            self._meshcat.AddButton(stop_button_name, "Escape")
+            self.meshcat().AddButton(stop_button_name, "Escape")
 
             def has_clicks(button_name):
                 if not button_name:
                     return False
-                return self._meshcat.GetButtonClicks(button_name) > 0
+                return self.meshcat().GetButtonClicks(button_name) > 0
 
             while True:
                 self._render_if_necessary(loop_once=loop_once)
                 time.sleep(1 / 32.0)
                 if has_clicks(self._reload_button_name):
-                    self._meshcat.DeleteButton(stop_button_name)
+                    self.meshcat().DeleteButton(stop_button_name)
                     slider_values = self._get_slider_values()
                     self._reload()
                     self._set_slider_values(slider_values)
-                    self._meshcat.AddButton(stop_button_name, "Escape")
+                    self.meshcat().AddButton(stop_button_name, "Escape")
                 q = self._sliders.get_output_port().Eval(
                     self._sliders.GetMyContextFromRoot(self._context)
                 )
@@ -755,9 +754,9 @@ class ModelVisualizer:
         except KeyboardInterrupt:
             pass
 
-        self._meshcat.DeleteButton(stop_button_name)
+        self.meshcat().DeleteButton(stop_button_name)
         if self._reload_button_name is not None:
-            self._meshcat.DeleteButton(self._reload_button_name)
+            self.meshcat().DeleteButton(self._reload_button_name)
             self._reload_button_name = None
 
     def _raise_if_invalid_positions(self, position):
@@ -780,8 +779,8 @@ class ModelVisualizer:
     def _get_slider_values(self):
         """Returns a map of slider names to current values."""
         return {
-            name: self._meshcat.GetSliderValue(name)
-            for name in self._meshcat.GetSliderNames()
+            name: self.meshcat().GetSliderValue(name)
+            for name in self.meshcat().GetSliderNames()
         }
 
     def _set_slider_values(self, slider_values):
@@ -791,10 +790,10 @@ class ModelVisualizer:
         Current sliders not in the passed map -- or values in the map but
         which not longer exist in the GUI -- are ignored.
         """
-        current_names = self._meshcat.GetSliderNames()
+        current_names = self.meshcat().GetSliderNames()
         for old_name, old_value in slider_values.items():
             if old_name in current_names:
-                self._meshcat.SetSliderValue(old_name, old_value)
+                self.meshcat().SetSliderValue(old_name, old_value)
 
     def _add_traffic_cone(self):
         """Adds a traffic cone to the scene, indicating a parsing error."""
@@ -807,12 +806,12 @@ class ModelVisualizer:
 
         path = "/PARSE_ERROR"
         orange = Rgba(1.0, 0.33, 0)
-        self._meshcat.SetObject(path=f"{path}/base", shape=base, rgba=orange)
-        self._meshcat.SetObject(path=f"{path}/cone", shape=cone, rgba=orange)
-        self._meshcat.SetTransform(
+        self.meshcat().SetObject(path=f"{path}/base", shape=base, rgba=orange)
+        self.meshcat().SetObject(path=f"{path}/cone", shape=cone, rgba=orange)
+        self.meshcat().SetTransform(
             f"{path}/base", RigidTransform([0, 0, base_thickness * 0.5])
         )
-        self._meshcat.SetTransform(
+        self.meshcat().SetTransform(
             f"{path}/cone",
             RigidTransform(
                 RotationMatrix.MakeYRotation(np.pi),
@@ -822,4 +821,4 @@ class ModelVisualizer:
 
     def _remove_traffic_cone(self):
         """Removes the traffic cone from the scene."""
-        self._meshcat.Delete("/PARSE_ERROR")
+        self.meshcat().Delete("/PARSE_ERROR")
