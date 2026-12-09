@@ -44,6 +44,19 @@ class TestPlanner(unittest.TestCase):
         # Test parameters.
         params_cls = mut.DifferentialInverseKinematicsParameters
         params = params_cls(num_positions=2, num_velocities=2)
+        # The number of velocities is optional; it defaults to the number of
+        # positions.
+        self.assertEqual(params_cls(3).get_num_velocities(), 3)
+        self.assertEqual(
+            params_cls(
+                num_positions=3, num_velocities=None
+            ).get_num_velocities(),
+            3,
+        )
+        self.assertEqual(
+            params_cls(num_positions=3, num_velocities=2).get_num_velocities(),
+            2,
+        )
         # Test existence.
         params.set_time_step(dt=0.2)
         self.assertEqual(params.get_time_step(), 0.2)

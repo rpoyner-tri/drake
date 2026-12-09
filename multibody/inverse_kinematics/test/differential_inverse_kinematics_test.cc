@@ -371,6 +371,16 @@ TEST_F(DifferentialInverseKinematicsTest, SimpleTrackerIiwaFrame) {
                               1e-5, MatrixCompareType::absolute));
 }
 
+// The number of velocities is optional; it defaults to the number of positions.
+GTEST_TEST(DifferentialInverseKinematicsParametersTest, DefaultNumVelocities) {
+  const DifferentialInverseKinematicsParameters defaulted(3);
+  EXPECT_EQ(defaulted.get_num_positions(), 3);
+  EXPECT_EQ(defaulted.get_num_velocities(), 3);
+
+  const DifferentialInverseKinematicsParameters explicit_nv(3, 2);
+  EXPECT_EQ(explicit_nv.get_num_velocities(), 2);
+}
+
 // Test various throw conditions.
 GTEST_TEST(DifferentialInverseKinematicsParametersTest, TestSetter) {
   DifferentialInverseKinematicsParameters dut(1, 1);

@@ -110,7 +110,7 @@ DifferentialInverseKinematicsParameters::
       joint_centering_gain_(
           MatrixX<double>::Zero(num_positions_, num_positions)) {
   DRAKE_DEMAND(num_positions > 0);
-  DRAKE_DEMAND(num_velocities > 0);
+  DRAKE_DEMAND(num_velocities_ > 0);
 }
 
 DifferentialInverseKinematicsResult DoDifferentialInverseKinematics(
