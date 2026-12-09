@@ -6,7 +6,7 @@
 from pydrake.common.cpp_param import List
 
 
-def _AbstractValue_Make(value):
+def _AbstractValue_Make(value: object) -> AbstractValue:
     """Returns an AbstractValue containing the given ``value``.
     The factory method ``AbstractValue.Make(value)`` and the constructor
     ``Value(value)`` are equivalent."""
@@ -21,7 +21,11 @@ def _AbstractValue_Make(value):
     return value_cls(value)
 
 
-AbstractValue.Make = _AbstractValue_Make
+# Present the function as a method named `Make`, so that it is described that
+# way in the generated stubs.
+_AbstractValue_Make.__name__ = "Make"
+_AbstractValue_Make.__qualname__ = "AbstractValue.Make"
+AbstractValue.Make = staticmethod(_AbstractValue_Make)
 
 # Adjust how type inference works for Value(some_value). We want to use the
 # precise semantics of AbstractValue.Make, not the anything-goes TemplateBase.
