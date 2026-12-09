@@ -4057,6 +4057,16 @@ class TestPlant(unittest.TestCase):
         self.assertEqual(dut.num_bodies(), 0)
         self.assertTrue(dut.is_empty())
 
+    def test_deformable_model_double_only(self):
+        # DeformableModel is only bound for double, so the accessors that
+        # return it exist only on the double plant.
+        self.assertTrue(hasattr(MultibodyPlant_[float], "deformable_model"))
+        for T in (AutoDiffXd, Expression):
+            self.assertFalse(hasattr(MultibodyPlant_[T], "deformable_model"))
+            self.assertFalse(
+                hasattr(MultibodyPlant_[T], "mutable_deformable_model")
+            )
+
     def test_deformable_model_registration_and_query(self):
         builder = DiagramBuilder_[float]()
         plant, _scene_graph = AddMultibodyPlantSceneGraph(builder, 0.01)

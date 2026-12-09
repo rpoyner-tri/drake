@@ -1300,11 +1300,17 @@ Python indices start at 0, ``result[i - 1]`` is Dᵢ(J𝑠_V_ABp_E).)""")
             cls_doc.set_adjacent_bodies_collision_filters.doc)
         .def("get_adjacent_bodies_collision_filters",
             &Class::get_adjacent_bodies_collision_filters,
-            cls_doc.get_adjacent_bodies_collision_filters.doc)
-        .def("deformable_model", &Class::deformable_model,
-            py_rvp::reference_internal, cls_doc.deformable_model.doc)
-        .def("mutable_deformable_model", &Class::mutable_deformable_model,
-            py_rvp::reference_internal, cls_doc.mutable_deformable_model.doc)
+            cls_doc.get_adjacent_bodies_collision_filters.doc);
+    // DeformableModel is only bound for double, so these methods (which return
+    // it) cannot convert their result for the other scalar types.
+    if constexpr (std::is_same_v<T, double>) {
+      cls  // BR
+          .def("deformable_model", &Class::deformable_model,
+              py_rvp::reference_internal, cls_doc.deformable_model.doc)
+          .def("mutable_deformable_model", &Class::mutable_deformable_model,
+              py_rvp::reference_internal, cls_doc.mutable_deformable_model.doc);
+    }
+    cls  // BR
         .def("set_penetration_allowance", &Class::set_penetration_allowance,
             py::arg("penetration_allowance") = 0.001,
             cls_doc.set_penetration_allowance.doc)
