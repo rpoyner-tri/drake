@@ -139,6 +139,93 @@ def _drop_dunder_imports(content):
     )
 
 
+def _split_top_level(text):
+    """Splits `text` at the commas that are not nested in brackets or quotes."""
+    parts = []
+    depth = 0
+    quote = None
+    start = 0
+    for i, c in enumerate(text):
+        if quote:
+            if c == quote:
+                quote = None
+        elif c in "'\"":
+            quote = c
+        elif c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            parts.append(text[start:i].strip())
+            start = i + 1
+    parts.append(text[start:].strip())
+    return parts
+
+
+def _respell_union_types(content):
+    """Nanobind spells a PEP 604 union (`X | Y`) that appears in the
+    annotations of a Python-defined function as `types.UnionType[X, Y]`, which
+    is not a valid type. Respells such unions as `X | Y`.
+    """
+    marker = "types.UnionType["
+    while True:
+        begin = content.find(marker)
+        if begin < 0:
+            return content
+        # Find the matching close bracket.
+        depth = 1
+        quote = None
+        end = begin + len(marker)
+        while depth > 0:
+            c = content[end]
+            if quote:
+                if c == quote:
+                    quote = None
+            elif c in "'\"":
+                quote = c
+            elif c == "[":
+                depth += 1
+            elif c == "]":
+                depth -= 1
+            end += 1
+        args = _split_top_level(content[begin + len(marker) : end - 1])
+        content = content[:begin] + " | ".join(args) + content[end:]
+
+
+def _elide_self_referencing_values(content):
+    """Within a class body, the class's own name is not yet bound, so a class
+    attribute whose value refers to the class itself (as nanobind emits for
+    the values of a nested enum that is exported into the class, e.g.,
+    `kFoo: Outer.Mode = Outer.Mode.kFoo`) cannot be resolved by a type checker.
+    Replaces the value of such an attribute with `...`.
+    """
+    attribute = re.compile(r"^(\s+)(\w+): ([\w.]+) = ([\w.]+)$")
+    class_def = re.compile(r"^(\s*)class (\w+)")
+    enclosing = []  # Stack of (indent, class name).
+    result = []
+    for line in content.split("\n"):
+        m = class_def.match(line)
+        if m:
+            indent = len(m.group(1))
+            while enclosing and enclosing[-1][0] >= indent:
+                enclosing.pop()
+            enclosing.append((indent, m.group(2)))
+        elif line.strip():
+            indent = len(line) - len(line.lstrip())
+            while enclosing and enclosing[-1][0] >= indent:
+                enclosing.pop()
+            m = attribute.match(line)
+            if m and enclosing:
+                _, name, annotation, value = m.groups()
+                class_name = enclosing[-1][1]
+                if annotation.split(".")[0] == class_name and (
+                    value.startswith(annotation + ".")
+                ):
+                    line = f"{m.group(1)}{name}: {annotation} = ..."
+        result.append(line)
+    return "\n".join(result)
+
+
 def _actual_main():
     # Our arguments are the list of *.pyi outputs wanted from stubgen.bzl
     # (which currently come from the `PYI_FILES = ...` defined in BUILD.bazel).
@@ -218,7 +305,39 @@ def _actual_main():
                 module = sys.modules[name]
                 stubgen = StubGen(module=module)
                 stubgen.put(module)
-                content = _widen_eq_ne(_drop_dunder_imports(stubgen.get()))
+                content = _drop_dunder_imports(stubgen.get())
+                # Nanobind spells the object dtype as `numpy.object`, which
+                # NumPy removed in version 1.24. Respell it as `numpy.object_`
+                # so that static type checkers can resolve the name.
+                content = re.sub(r"\bnumpy\.object\b", "numpy.object_", content)
+                # Drake assigns some `__repr__` implementations from Python
+                # helper functions, which nanobind copies into the stub as
+                # `__repr__ = helper_name` even though the helper is not
+                # defined in the stub. Declare a plain `__repr__` instead.
+                content = re.sub(
+                    r"^(\s+)__repr__ = [A-Za-z_]\w*$",
+                    r"\1def __repr__(self) -> str: ...",
+                    content,
+                    flags=re.MULTILINE,
+                )
+                # The `_InvalidVariantSelection*` types are bound privately and
+                # are not defined in the stub, so drop them from the unions.
+                content = re.sub(
+                    r" \| _InvalidVariantSelection\w+", "", content
+                )
+                content = _respell_union_types(content)
+                content = _elide_self_referencing_values(content)
+                # Nanobind emits an otherwise unused `_TemporaryName_*` alias
+                # for each instance of a private class template (e.g.,
+                # `_Serializer_[...]`), but the private class itself is not
+                # defined in the stub. Drop those aliases.
+                content = re.sub(
+                    r"^_TemporaryName_\w+: TypeAlias = _[^\n]*\n+",
+                    "",
+                    content,
+                    flags=re.MULTILINE,
+                )
+                content = _widen_eq_ne(content)
                 if name in {
                     "pydrake.common",
                     "pydrake.geometry",
