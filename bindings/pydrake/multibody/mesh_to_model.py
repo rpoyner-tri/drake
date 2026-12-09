@@ -146,7 +146,9 @@ _CommaSeparatedXYZ.__name__ = "comma-separated triple"
 def _main():
     _configure_logging()
 
-    default_maker = _MeshModelMaker(mesh_path=None, output_dir=None)
+    # This instance only supplies the default values for the options below; the
+    # path is a placeholder, never read.
+    default_maker = _MeshModelMaker(mesh_path=Path(), output_dir=None)
 
     parser = argparse.ArgumentParser(
         description=__doc__,
