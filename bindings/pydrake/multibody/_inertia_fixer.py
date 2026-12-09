@@ -71,13 +71,13 @@ class ElementFacts:
     adjustments, depending on the input syntax used (optional).
     """
 
-    parent: ElementFacts = None
+    parent: ElementFacts | None = None
     "Facts for the parent of this element (optional)."
 
     children: list[ElementFacts] = field(default_factory=list)
     "Facts about relevant children of this element (optional)."
 
-    parent_model: ElementFacts = None
+    parent_model: ElementFacts | None = None
     """Facts for the enclosing model of this model element (optional).
     The definition of a model element is determined by each file format;
     see FormatDriver.is_model_element().
@@ -508,6 +508,7 @@ class XmlInertiaMapper:
                 self._format_driver = SdformatDriver()
             else:
                 raise RuntimeError("unknown file format!")
+        assert self._format_driver is not None
 
         element = self._make_element_facts(name, attributes)
         if self._element_stack:
@@ -531,6 +532,7 @@ class XmlInertiaMapper:
         self._element_stack.pop()
         self._depth -= 1
 
+        assert self._format_driver is not None
         if self._format_driver.is_model_element(name):
             self._model_stack.pop()
 
@@ -588,6 +590,7 @@ class XmlInertiaMapper:
         mom = rot.get_moments()
         prod = rot.get_products()
 
+        assert self._format_driver is not None
         return self._format_driver.format_inertia(
             self._input_bytes, inertial_facts, pose, mass, mom, prod
         )
