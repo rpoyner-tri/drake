@@ -223,6 +223,12 @@ class DrakeGymTest(unittest.TestCase):
             DrakeGymEnv.metadata["render_modes"], ["human", "ansi", "rgb_array"]
         )
 
+    def test_render_unsupported_mode(self):
+        env = self._make_pass_through_env(render_mode="unsupported")
+        env.reset()
+        with self.assertRaises(NotImplementedError):
+            env.render()
+
     def test_make_by_class_applies_render_collection(self):
         """gym.make() reads the class-level metadata before it constructs an
         env, so a class-registered env with a camera must get RenderCollection
