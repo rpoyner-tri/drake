@@ -586,6 +586,10 @@ class TestGeometryOptimization(unittest.TestCase):
         )
         self.assertEqual(sampled_volume.num_samples, max_num_samples)
 
+        # The default arguments are usable.
+        sampled_volume = rect.CalcVolumeViaSampling(generator=generator)
+        self.assertGreater(sampled_volume.num_samples, 0)
+
     def test_minkowski_sum(self):
         mut.MinkowskiSum()
         point = mut.Point(np.array([11.1, 12.2, 13.3]))
